@@ -33,6 +33,7 @@
     // ---------- 목업과 주고받기 ----------
     load() {
       if (this.frame) return this.loading;
+      this.root.classList.remove('failed'); if (this.data.cover) new Image().src = this.data.cover; // 불러오지 못했을 때 보일 그림
       this.cover.innerHTML = LOADING; this.cover.hidden = false; this.ready = this.failed = false; this.error = null;
       this.frame = el('iframe'); this.frame.title = this.data.title; this.frame.tabIndex = -1; this.frame.setAttribute('aria-hidden', 'true');
       this.view = this.data.phone && narrow.matches ? this.phone : [this.W, this.H];
@@ -151,7 +152,7 @@
       this.unload(); this.busy = true;
       try { const p = this.load(), turn = this.turn; this.n = 0; this.paint(); await p; this.fast = true; for (let i = 0; i < n; i++) { if (this.steps[i].before) await this.ask('js', { code: this.steps[i].before }); await this.perform(this.steps[i]); if (turn !== this.turn) return; } this.fast = false; await this.show(n); } catch (e) { if (e.message !== 'stale') { this.n = n; this.fail(e); } } finally { this.fast = false; this.busy = false; }
     }
-    fail(e) { if (e.message === 'stale') return; this.error = e.message; console.warn('Flow', this.data.id, this.n + 1, e.message); this.failed = true; this.ready = false; this.spot.hidden = true; this.cover.innerHTML = '<p>This screen did not load. Press Try again.</p>'; this.cover.hidden = false; this.paint(); }
+    fail(e) { if (e.message === 'stale') return; this.error = e.message; console.warn('Flow', this.data.id, this.n + 1, e.message); this.failed = true; this.root.classList.add('failed'); this.ready = false; this.spot.hidden = true; this.cover.innerHTML = '<p>This screen did not load. Press Try again.</p>'; this.cover.hidden = false; this.paint(); }
     // 마지막 단계에서 목업을 직접 눌러 보게 한다
     free() {
       if (!this.ready || this.busy) return;

@@ -405,7 +405,7 @@
       return setNow(k);
     }
     // 섹션이 화면 아래에 있는 동안 전환을 끝낸다. 글자는 그 뒤에 들어온다.
-    const goal = tops.map((t, n) => n || small ? clamp((H * 1.62 - t) / (H * .84)) : clamp((scrollY - H * .4) / (H * .5))), far = !render.y && render.y !== 0 || Math.abs(scrollY - render.y) > H * 1.5;
+    const goal = tops.map((t, n) => small ? clamp((H * 1.05 - t) / (H * .4)) : n ? clamp((H * 1.62 - t) / (H * .84)) : clamp((scrollY - H * .4) / (H * .5))), far = !render.y && render.y !== 0 || Math.abs(scrollY - render.y) > H * 1.5;
     render.y = scrollY;
     const ts = render.ts = goal.map((g, n) => { const v = render.ts?.[n] ?? g, d = g - v; return far || !moving() || Math.abs(d) < .003 ? g : v + d * .14; });
     let k = -1; ts.forEach((t, n) => { if (t > 0) k = n; });
@@ -424,9 +424,11 @@
         m.ax += (Math.min(W * .84, Math.max(W * .3, x)) - x) * pull; m.ay += (Math.min(H * .8, Math.max(H * .3, y)) - y) * pull;
       }
     }
+    // 좁은 화면에서는 별이 앞 프로젝트의 글을 지나지 않게, 두 글 사이의 빈 곳에 두고 함께 움직인다
+    if (small && k >= 0) cam.ay = mix(cam.ay, tops[k] - 6, ease(clamp(t / .4)));
     // 글이 올라오면 별은 물러난다.
     const quiet = n => mix(1, small ? 0 : .12, ease(clamp((H * .62 - tops[n]) / (H * .4))));
-    leave = clamp(1 - (k === 0 ? (ts[0] - (small ? .3 : 0)) * 2.6 : k > 0 ? 1 : 0));
+    leave = small ? clamp((tops[0] - H * .4) / (H * .35)) : clamp(1 - (k === 0 ? ts[0] * 2.6 : k > 0 ? 1 : 0)); // 좁은 화면은 목록을 다 읽은 뒤에 사라진다
     if (k >= 0 && t < 1) {
       if (k) drawInside(k - 1, quiet(k - 1)); else drawNight(j);
       flood(k, t);

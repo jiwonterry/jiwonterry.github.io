@@ -354,7 +354,7 @@ th { font-weight: 500; color: var(--soft); border-top: 0; font-size: 15px; white
   .jump a::after { display: none; }
   .jump a[aria-current] { text-decoration: underline; }
   .scene { padding-left: var(--pad); padding-top: 124px; min-height: 0; }
-  .motion .scene { margin-top: 76vh; }
+  .motion .scene { margin-top: 14vh; padding-bottom: 56px; }
   .layout { display: block; } .chapters { padding-top: 0; } .rails { display: contents; }
   .rail { position: sticky; z-index: 3; top: var(--top); font: 14px/1.5 var(--sans); display: flex; gap: 20px; overflow-x: auto; background: var(--paper); padding: 10px var(--pad); border-bottom: 1px solid var(--line); scrollbar-width: none; }
   .rail a { width: auto; white-space: nowrap; }
@@ -480,8 +480,23 @@ html.map-on { background: #1b1c21; }
 }
 @media (max-width: 960px) {
   .jump a:hover::after { display: none; }
-  .map-panel { height: max(320px, calc(100svh - var(--top) - 300px)); }
+  .map-panel { height: max(250px, calc(100svh - var(--top) - 400px)); }
   .enter-list { padding-top: 24px; }
   .enter-more { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .jump h2 > span, .jump span span, .jump a > span { transform: none; } }
+
+/* 휴대폰과 태블릿: 손가락으로 누르는 것은 높이 44px 이상 */
+@media (max-width: 960px) {
+  .brand { padding: 11px 0; }
+  .why { padding: 10px 20px; }
+  .map-stop, .map-toggle { min-height: 44px; padding: 10px 16px; }
+  .jump { padding-block: 0; } .jump a, .jump .g { padding: 12px 0; }
+  .rail { padding-block: 0; } .rail a { padding: 12px 0; } .rail a[aria-current]::before { bottom: 8px; }
+  .facts a { display: inline-block; padding: 10px 0; } .facts dd:has(a) { margin-block: -10px; }
+  .chips button { min-height: 44px; }
+  .note li a, .note li:last-child a { padding-block: 11px; }
+  .top .menu-list .all { padding: 11px 0; }
+  .near li { position: relative; } .near li a::after { content: ""; position: absolute; inset: 0; }
+  .service a { display: inline-block; padding: 12px 0; margin-block: -12px; }
+}
