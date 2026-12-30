@@ -10,8 +10,6 @@
 .flow-spot.look { cursor: default; pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--f-key) 55%, transparent); } .flow-spot.look::after { display: none; }
 @keyframes flow-wave { 0% { transform: scale(1); opacity: .7; } 60%, 100% { transform: scale(1.12, 1.25); opacity: 0; } }
 .flow-shield { position: absolute; inset: 0; cursor: default; }
-.flow-hand { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -2px 0 0 -4px; pointer-events: none; opacity: 0; transition: transform .7s cubic-bezier(.3, .05, .15, 1), opacity .3s; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .35)); }
-.flow.playing .flow-hand { opacity: 1; } .flow-hand.down svg { transform: scale(.82); } .flow-hand svg { display: block; transition: transform .14s; transform-origin: 20% 10%; }
 .flow-cover { position: absolute; inset: 0; display: grid; place-items: center; background: #fff; color: #565d66; font-size: 15px; transition: opacity .35s; } .flow-cover[hidden] { display: none; }
 .flow-cover::before { content: ""; position: absolute; inset: 0; background: var(--p, none) 0 0 / cover; }
 /* 첫 화면 그림을 먼저 보이고, 오래 걸릴 때만 안내를 띄운다 */
@@ -26,6 +24,11 @@
 .flow-ctl button { font: 500 15px/1 var(--sans); min-height: 40px; padding: 0 15px; border-radius: 99px; border: 1px solid var(--e, #b8c0c6); background: #fff; color: inherit; cursor: pointer; white-space: nowrap; }
 .flow-ctl button:hover { border-color: currentColor; } .flow-ctl button:disabled { opacity: .4; cursor: default; border-color: var(--e); }
 .flow-ctl .main { background: var(--f-key); border-color: var(--f-key); color: #fff; }
+.flow-ctl button[hidden] { display: none; }
+/* 넘어가는 데 조금 걸리면 버튼 안에 돌아가는 표시가 나온다 */
+.flow-ctl .main { position: relative; } .flow-ctl .main::after { content: ""; position: absolute; left: calc(50% - 9px); top: calc(50% - 9px); width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgb(255 255 255 / .4); border-top-color: #fff; opacity: 0; }
+.flow.busy .flow-ctl .main { animation: flow-hush 0s .35s forwards; } .flow.busy .flow-ctl .main::after { animation: flow-late .15s .35s forwards, flow-turn .8s linear infinite; }
+@keyframes flow-hush { to { color: transparent; } } @keyframes flow-turn { to { transform: rotate(1turn); } }
 .flow-dots { grid-column: 1 / -1; display: flex; gap: 5px; } .flow-dots i { flex: 1; height: 4px; border-radius: 9px; background: var(--g, #dfe5e8); } .flow-dots i.on { background: var(--f-key); }
 .flow.free .flow-shield, .flow.free .flow-spot { display: none; }
 .flow noscript ol { background: #fff; border-radius: 14px; padding: 20px 20px 20px 40px; list-style: decimal; }
@@ -49,5 +52,5 @@
   .flow-bar { grid-template-columns: minmax(0, 1fr); padding: 16px; } .flow-say { font-size: 16px; line-height: 1.55; min-height: 9.2em; } .flow-ctl button { flex: 1; padding: 0 8px; }
   .brief li { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .flow-cam, .flow-hand { transition: none; } .flow-spot::after, .flow-cover i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .flow-cam { transition: none; } .flow-spot::after, .flow-cover i { animation: none; } }
 @media print { .flow { display: none; } }
