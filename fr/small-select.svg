@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="11" height="6.6" viewBox="0 0 11 6.6" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="small-select.svg" clip-path="url(#clip0_0_28)">
+<path id="Vector" d="M10.9559 5.24367L5.58801 0.0427228C5.55567 0.0151869 5.51409 0 5.47105 0C5.42799 0 5.38641 0.0151869 5.35407 0.0427228L0.0441034 5.24367C0.015678 5.27498 0 5.31527 0 5.35697C0 5.39867 0.015678 5.43895 0.0441034 5.47027L1.21034 6.6L5.41199 2.52989C5.44454 2.50144 5.48682 2.4857 5.53066 2.4857C5.5745 2.4857 5.61678 2.50144 5.64932 2.52989L9.78966 6.6L10.9559 5.46917C10.9843 5.43785 11 5.39757 11 5.35587C11 5.31417 10.9843 5.27498 10.9559 5.24367Z" fill-rule="evenodd" clip-rule="evenodd" fill="#555555"/>
+</g>
+<defs>
+<clipPath id="clip0_0_28">
+<rect width="11" height="6.6" fill="white"/>
+</clipPath>
+</defs>
+</svg>
