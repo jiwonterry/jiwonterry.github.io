@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><script>/* 주소의 #이름과 같은 자리가 목업 안에 있으면, 브라우저가 다 만들어진 순간 케이스 스터디 페이지까지 그 자리로 옮긴다. 그 순간에만 이름을 떼어 둔다 */
+addEventListener('DOMContentLoaded',()=>addEventListener('DOMContentLoaded',()=>{const e=document.getElementById(location.hash.slice(1));if(!e)return;const id=e.id;e.removeAttribute('id');setTimeout(()=>{e.id=id})}),true);
+/* 목업 안에서만 스크롤한다. 원래 함수는 케이스 스터디 페이지까지 함께 움직인다 */Element.prototype.scrollIntoView=function(o){o=o&&typeof o==='object'?o:{block:o===false?'end':'start'};const r=this.getBoundingClientRect(),m=parseFloat(getComputedStyle(this).scrollMarginTop)||0;let top=r.top-m,h=r.height+m;const move=(a,b)=>{const k=o.block||'start';if(k==='center')return top+h/2-(a+b)/2;if(k==='end')return top+h-b;if(k==='nearest')return top<a?top-a:top+h>b?Math.min(top-a,top+h-b):0;return top-a};let fixed=getComputedStyle(this).position==='fixed';for(let p=this.parentElement;p&&!fixed&&p!==document.body&&p!==document.documentElement;p=p.parentElement){fixed=getComputedStyle(p).position==='fixed';if(!/auto|scroll/.test(getComputedStyle(p).overflowY)||p.scrollHeight<=p.clientHeight)continue;const b=p.getBoundingClientRect(),want=Math.max(-p.scrollTop,Math.min(p.scrollHeight-p.clientHeight-p.scrollTop,move(b.top,b.bottom)));p.scrollBy({top:want,behavior:o.behavior||'auto'});top-=want}fixed||window.scrollBy({top:move(0,innerHeight),behavior:o.behavior||'auto'})};
+/* 저장 공간을 플로우마다 따로 쓴다. 한 페이지에서 같은 목업을 여러 개 여니, 그대로 두면 옆 플로우가 고른 안을 바꿔 버린다.
+   window.name에 적어 두어 목업이 스스로 새로 고쳐도 남고, 플로우를 처음부터 열면 비어 있다 */
+(()=>{let all={};try{all=JSON.parse(window.name)||{}}catch(e){}const P=Storage.prototype,box=s=>{let k='l';try{if(s===window.sessionStorage)k='s'}catch(e){}return all[k]=all[k]||{}},keep=()=>{window.name=JSON.stringify(all)};
+P.getItem=function(k){const b=box(this);return Object.hasOwn(b,k)?b[k]:null};P.setItem=function(k,v){box(this)[k]=String(v);keep()};P.removeItem=function(k){delete box(this)[k];keep()};P.clear=function(){const b=box(this);for(const k in b)delete b[k];keep()}})();
+</script><script>Element.prototype.scrollIntoView=function(o){const start=o&&o.block==='start';for(let p=this.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){if(!/auto|scroll/.test(getComputedStyle(p).overflowY)||p.scrollHeight<=p.clientHeight+1)continue;const r=this.getBoundingClientRect(),b=p.getBoundingClientRect();p.scrollTop+=start?r.top-b.top:r.top-b.top-(p.clientHeight-r.height)/2}const r=this.getBoundingClientRect();window.scrollBy({top:start?r.top:r.top-(innerHeight-r.height)/2,left:r.left<0?r.left:r.right>innerWidth?r.right-innerWidth:0,behavior:'instant'})};new MutationObserver(()=>{const w=document.createTreeWalker(document.body||document.documentElement,4);for(let t;t=w.nextNode();){if(t.parentNode.nodeName==='SCRIPT')continue;const v=t.data.replace(' (once after payment · until In Transit)','').replace(' … (banner 90 days)','');if(v!==t.data)t.data=v}}).observe(document,{childList:true,subtree:true})</script><style>#ctl,#ctl-btn,#notes-tg,#mk,#mk-btn,#toast,aside.notes,.rv-bar,.crumb,.cases,#cf-body>p.hint,#dlg-b p.hint,#sw-boxarea>.msg,.fx-vend>p{display:none!important}main{display:block!important;padding:0!important}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ship with FG Mockup · Vendor Admin</title>
+<link rel="stylesheet" href="assets/mockup.css?v=20261221m2">
+</head>
+<body>
+<header class="top"><b>Ship with FG — Mockup</b><span class="ver">Latest basis: USPS Addition (2026-06) · FedEx Addition (2025-03) · Phase 3 (VA v0.9 · WA v0.1) + Phase 2.2 (FR/MO v1.5) · all sample data is fictional</span></header>
+<nav class="tabs" id="tabs">
+  <span class="grp">VA</span>
+  <button data-s="va-list" class="on">Order List</button>
+  <button data-s="va-swfg">Order Details</button>
+  <button data-s="va-wh">Company Info · Warehouse · P3</button>
+  <button data-s="va-sm">Setting · Shipping Methods · USPS</button>
+  <span class="grp">WA</span>
+  <button data-s="wa-mon">Order Monitoring</button>
+  <span class="grp">FR</span>
+  <button data-s="fr-co">Checkout · Shipping · FedEx</button>
+  <button data-s="fr-hist">Order History</button>
+  <button data-s="fr-detail">Order Details</button>
+  <span class="grp">MO</span>
+  <button data-s="mo-detail">Order Details</button>
+  <span class="grp">Email</span>
+  <button data-s="email">Notifications</button>
+</nav>
+
+<main>
+<section>
+<div class="screen" id="va-list">
+  <span class="crumb">VA &gt; Orders &gt; Confirmed Orders (Figma: VA Phase 2 0919 Final · 6830:23345)</span>
+  <div class="rv-bar"><b>Real screen (dev Vendor Admin capture)</b><button class="btn sm on" data-rl="real">Confirmed Orders</button><button class="btn sm" data-rl="old">Figma mockup</button></div>
+  <div class="frame realf"><iframe id="real-list-if" title="Order List" style="width:1600px;border:0;display:block"></iframe></div>
+  <div class="frame oldf" style="display:none"><div class="app">
+    <div class="side"></div>
+    <div class="content">
+      <div class="pt-row" style="border:none"><h2>Confirmed Orders</h2><span class="sp"></span><div class="notice"><span style="color:#3c74e7">▮</span>You have <b>143</b> updates to your orders</div></div>
+      <div class="links"><span class="lk">▮ View Statistics</span><span class="lk">View Order Policy</span><span class="lk">View Consolidated Shipping Policy</span></div>
+      <div class="srch"><h4>Search</h4>
+        <div class="srow"><select><option>Last 30 Days</option></select><select><option>Company Name</option><option>PO Number</option><option>Tracking Number</option></select><input type="text" style="width:250px" placeholder="⌕"><span class="b f" style="min-width:100px">Apply</span></div>
+        <div class="srow"><select class="mark"><option>Tracking Status</option><option>Label Created</option><option>In Transit</option><option>Delivered</option><option>Unable to Track</option></select><select><option>Shipped Status</option></select><select><option>Pending Status</option></select><select><option>Payment Status</option></select><label><input type="checkbox"> Onsite Order Only</label><label><input type="checkbox"> FG Flash Deals included orders</label><span style="flex:1"></span><span class="lk">Reset All</span></div>
+      </div>
+      <div class="lst">
+        <div class="lh">⌃ Confirmed Orders<select><option>Confirm Date: Recent</option></select></div>
+        <table class="ol">
+          <thead><tr><th><input type="checkbox"></th><th>Date</th><th>Company Name</th><th>PO Number</th><th>Shipping Method</th><th class="n">Amount</th><th class="n"># of<br>Orders</th><th>Chat</th><th>Status</th><th class="mark">Tracking Status</th></tr></thead>
+          <tbody>
+            <tr><td><input type="checkbox"></td><td>03/20/2023</td><td class="lk">Sample Buyer A</td><td><a data-go="va-swfg">SMP3035611104</a></td><td>UPS Ground</td><td class="n">$1,369.50</td><td class="n">8</td><td>💬</td><td>Confirmed</td><td></td></tr>
+            <tr><td><input type="checkbox"></td><td>03/20/2023</td><td class="lk">Sample Buyer B</td><td><a data-go="va-swfg">SMP30367DA3BA</a></td><td>UPS Ground</td><td class="n">$2,502.00</td><td class="n">26</td><td>💬</td><td>Confirmed</td><td></td></tr>
+            <tr><td><input type="checkbox"></td><td>03/19/2023</td><td class="lk">Sample Buyer C</td><td><a>SMP30367DCA6D</a></td><td>UPS 2nd Day</td><td class="n">$714.00</td><td class="n">57</td><td>💬</td><td>Confirmed</td><td><span class="lk" data-modal="m-status">Label Created</span></td></tr>
+            <tr><td><input type="checkbox"></td><td>03/14/2023</td><td class="lk">Sample Buyer D</td><td><a>SMP3036AF9967</a></td><td>Hand-Delivery</td><td class="n">-$18.00</td><td class="n">26</td><td>💬</td><td>Confirmed</td><td>Hand-Delivery</td></tr>
+            <tr><td><input type="checkbox"></td><td>02/14/2023</td><td class="lk">Sample Buyer E</td><td><a>SMP3036F2D592</a></td><td>FedEx Ground</td><td class="n">$223.00</td><td class="n">254</td><td>💬</td><td>Merged<br>Confirmed</td><td><span class="lk" data-modal="m-status">In Transit</span></td></tr>
+            <tr><td><input type="checkbox"></td><td>02/14/2023</td><td class="lk">Sample Buyer F</td><td><a>SMP303669ADCE</a></td><td>USPS Priority</td><td class="n">$223.00</td><td class="n">253</td><td>💬</td><td>Merged<br>Confirmed</td><td><span class="lk" data-modal="m-status">Delivered</span></td></tr>
+            <tr><td><input type="checkbox"></td><td>02/14/2023</td><td class="lk">Sample Buyer G</td><td><a>SMP3036F2D5A1</a></td><td>DHL Express</td><td class="n">$360.00</td><td class="n">251</td><td>💬</td><td>Confirmed</td><td><a title="Go to carrier site">12345678</a></td></tr>
+            <tr><td colspan="9" class="n" style="font-weight:600;border-bottom:none">Total: $5,373.50</td><td style="border-bottom:none"></td></tr>
+          </tbody>
+        </table>
+        <div class="pg"><select style="width:96px"><option>Move to</option></select><span class="b f">Print Selected</span><span class="b">Print Receipts</span><span class="sp"></span><span class="pb">|&lt;</span><span class="pb">&lt; PREV</span><input type="text" value="1" style="width:40px"> of 9 <span class="pb">GO</span><span class="pb dk">NEXT &gt;</span><span class="pb dk">&gt;|</span><span class="sp"></span><span class="b f">Merge Selected</span><span class="b">Export PO</span><select style="width:60px"><option>10</option></select></div>
+      </div>
+      <div class="legend"><h4>Legend</h4><div>⛨ Fraud Buyer &nbsp; ⚠ Warning: Vendor(s) have marked this buyer with potential risks<br>⊘ Order cancelled by buyer. Not allow to modify</div><div>▣ Vendor Note<br>▣ Buyer Note</div><div>▮ Statistics<br>▣ Transaction Receipt</div><div><b>SHIPMENT KEY</b><br>UPS Ground (3-5 Business Days) &nbsp; <b>BO</b> Backorder<br>Fedex Ground (3-7 Business Days) &nbsp; <b>IN</b> New Order made from BO<br>USPS Priority (2-3 Business Days)</div></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- ============ VA ORDER DETAILS ============ -->
+
+<!-- ============ VA SWFG (Phase 3) ============ -->
+<div class="screen" id="va-swfg">
+  <span class="crumb">VA &gt; Orders &gt; Order Details (Figma: Phase 3 Direct 1864:201174 · SWFG 1864:230951 · Label Void 886:23896)</span>
+  <div class="cases">
+    <span class="hint">Scenario:</span>
+    <label><input type="checkbox" id="sc-ups" checked> Vendor has an active SWFG carrier</label>
+    <label><input type="checkbox" id="sc-intl"> International address</label>
+    <label><input type="checkbox" id="sc-free"> Free Shipping promotion</label>
+    <label><input type="checkbox" id="sc-ins"> Buyer selects insurance (Declared Value)</label>
+    <label><input type="checkbox" id="sc-unval"> Address check failed</label>
+    <button class="btn sm" id="sw-reset">Reset SWFG</button>
+    <span class="hint" style="margin-top:6px">Direct Shipping · Shipping Method cases:</span>
+    <div id="va-cases" style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+    <button class="btn sm" data-ship="ups">4 major carriers (UPS)</button>
+    <button class="btn sm" data-ship="truck">Trucking</button>
+    <button class="btn sm" data-ship="hand">Hand-Delivery / Pick-up</button>
+    <button class="btn sm" data-ship="others">Others</button>
+    <button class="btn sm" data-ship="consol">Consolidation</button>
+    
+    <button class="btn sm" id="va-reset">Reset state</button>
+  </div>
+  </div><div class="rv-bar"><b>Real screen (dev Vendor Admin capture)</b>
+<button class="btn sm" data-rv="direct">Direct Shipping</button><button class="btn sm" data-rv="swfg_new">Ship with FG · before label creation</button><button class="btn sm" data-rv="swfg_label">Ship with FG · Label Created (FG free shipping)</button><button class="btn sm" data-rv="old">Figma interactive mockup</button></div><div class="frame realf"><iframe id="real-if" title="Order Details" style="width:1600px;border:0;display:block"></iframe></div>
+  <div class="frame oldf" style="display:none"><div class="app">
+    <div class="side"></div>
+    <div class="content">
+      <div class="pt-row"><h2>Order Details</h2><span class="sp"></span><span class="pr">🖶 Print</span><span class="b f" id="sw-save">Save</span><span class="b f" id="va-save">Save</span></div>
+      <div class="sec"><div class="sh">Order Information<span class="meta"><span><b>Created on</b> 07/08/2023 10:15:28PM &nbsp; Sample Buyer ( buyer@example.com/000000 )</span><span><b>Modified on</b> 03/06/2024 10:55:31AM &nbsp; sample.vendor</span></span></div>
+        <div class="sb"><div class="g2"><span class="lb">Order No.</span><b>SMP3035611104</b><span class="lb">Order Date</span><span>07/08/2023 10:15:45PM</span><span class="lb">Invoice No.</span><input type="text">
+          <span class="lb">Order Status</span><span><select id="va-ostatus" style="width:160px"><option>Confirmed Orders</option><option>Partially Shipped Orders</option><option>Fully Shipped Orders</option><option>Cancelled by Vendor</option><option>Cancelled by Agreement</option></select><span id="sw-ostatus" style="display:none">Confirmed Orders</span></span><span></span><span class="err" id="va-ostatus-err"></span><span></span><span></span>
+          <span class="lb">If it's pending</span><span><select style="width:160px"><option>Choose reason</option></select></span></div></div>
+        <div class="sb"><div class="g2" style="grid-template-columns:138px 1fr"><span class="lb">Payment Status</span><span id="sw-pay" style="color:#3c74e7">Ready</span><span class="lb">Payment Method</span><span>Visa ending with 4242 (Card holder name: Sample Buyer) &nbsp;&nbsp; <span class="b" id="sw-auth" style="min-width:100px">Authorize</span> &nbsp;<span class="b f" id="sw-cap" style="min-width:158px">Authorize &amp; Capture</span></span></div></div>
+      </div>
+      <div class="sec"><div class="sh">Buyer Information</div>
+        <div class="buyer3"><div>Customer IP Address: 10.0.0.1<br>Buyer Status: Verified by Document</div><div>This is the 14th order. <span class="lk">View Order History</span></div><div><span class="lk">Store Credit History</span></div></div>
+        <div class="addr"><div><div class="t">BILLING ADDRESS</div><div class="kv2"><b>Company</b><span>Sample Retail Inc.</span><b>Name</b><span>Sample Buyer</span><b>Address</b><span>100 Sample St, Los Angeles, CA 90000, United States</span><b>Phone 1</b><span>000-000-0000 &nbsp;&nbsp;&nbsp; <b>Phone 2</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Fax</b></span></div></div>
+          <div><div class="t">SHIPPING ADDRESS <span id="ad-badge"></span><span id="ad-act"></span></div><div class="kv2"><b>Company</b><span>Sample Retail Inc.</span><b>Name</b><span>Sample Buyer</span><b>Address</b><span>100 Sample St, Los Angeles, CA 90000, United States</span><b>Type</b><span id="ad-type">Commercial (Verified)</span><b>Phone</b><span>000-000-0000 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Fax</b></span></div></div></div>
+        <div class="rf"><b>Report Fraud</b><select style="width:140px"><option>Select a reason</option></select><span class="b r">Report Fraud</span><span style="flex:1"></span><span class="lk" style="text-decoration:none">💬 Chat with Buyer</span></div>
+      </div>
+      <div class="sec"><div class="sh">Detail Information</div>
+        <div class="sb" style="text-align:right;padding:8px 14px"><span class="b r">Delete</span> <span class="b y">Out of Stock</span> <span class="b k">Backorder</span> <span class="b">Update</span></div>
+        <table class="it"><thead><tr><th>#</th><th>Photo</th><th>Product Name</th><th>Style No.</th><th>Color/Scent</th><th>Size</th><th>Pack</th><th>Qty</th><th>Unit Price</th><th style="text-align:right">Total</th><th><input type="checkbox"></th></tr></thead>
+        <tbody><tr><td>1</td><td><div class="ph"></div></td><td>Wide leg Fringe Pants</td><td>SMP8995-BK-C</td><td>APRICOT SHERBET<br><span style="color:#e5484d">(Rewards)</span><br>12/01/2023</td><td class="sz">S &nbsp;&nbsp;&nbsp; M &nbsp;&nbsp;&nbsp; L<br><input type="text" value="6"><input type="text" value="6"><input type="text" value="6"></td><td><input type="text" value="3" style="width:34px"></td><td>18</td><td>$ <input type="text" value="5.00" style="width:52px"></td><td style="text-align:right">$90.00<br><span style="color:#e5484d">-$3.00</span></td><td><input type="checkbox"></td></tr>
+        <tr><td colspan="7" class="lk" style="border:none">+ Add Another Item</td><td style="border:none">18</td><td style="border:none"></td><td style="text-align:right;border:none">$90.00</td><td style="border:none"></td></tr></tbody></table>
+      </div>
+      <div class="sec"><div class="sh">Shipping Information</div>
+        <div class="sb">
+          <div class="prow"><span>Shipping Preference</span><span><select id="sw-pref"><option>Direct Shipping</option><option>Ship with FG</option></select><div class="hint" id="sw-pref-note"></div></span>
+            <span>Shipping Method</span><span><span id="dir-meth"><span class="mt" id="va-method-txt"></span><select id="va-method" style="display:none;width:230px"></select><span class="ch" id="va-method-ch">Change Shipping Method</span></span><span id="sw-meth"><span class="mt" id="sw-meth-txt"></span><select id="sw-method" style="display:none;width:230px"></select><span class="ch" id="sw-meth-ch">Change Shipping Method</span></span></span></div>
+          <div class="chips" style="margin-top:14px"><span>Ship all Items at Once</span><span>Shipping Insurance</span><span>Signature Required</span><span>Labeling Service</span></div>
+        </div>
+        <div class="sb" id="dir-mid"><div class="dgrid">
+          <div class="dpanel"><div id="va-static" class="msg"></div><div id="va-edit-msg" class="msg w" style="display:none">Save changes after modifying, deleting, or adding tracking numbers.</div>
+            <div class="tkl"><span>Tracking#</span><div><div id="va-tracks"></div><div class="flex" id="va-track-actions"></div><div class="err" id="va-track-err"></div></div></div></div>
+          <div class="dnotes"><span>Shipping Notes</span><span><textarea id="va-notes" rows="2" style="width:100%" maxlength="200" placeholder="Leave your shipping notes here (Max 200 characters)"></textarea><div class="hint" style="text-align:right"><span id="va-notes-c">0</span>/200</div></span></div>
+        </div></div>
+        <div class="swmid" id="sw-mid"><div class="lf">
+          <div class="swrow" id="sw-from-row"><span id="sw-from-k">Shipping From</span><span id="sw-from"></span></div>
+          <div class="swrow" id="sw-ret-row"><span>Returning To</span><span id="sw-ret"></span></div>
+          <div id="sw-boxarea"></div>
+          <div class="swrow" id="sw-track-row" style="margin-top:12px"><span>Tracking#</span><span id="sw-track"></span></div></div>
+          <div class="rt"><div class="fr"><span>Shipping Fee:</span><span>+ $ <input type="text" id="sw-fee" value="0.00" disabled></span></div><div id="sw-rtbtn"></div></div></div>
+        <div class="sb" id="sw-notes"><div class="shp"><span class="lb">Shipping Notes</span><textarea rows="2" style="width:100%" maxlength="200" placeholder="Leave your shipping notes here (Max 200 characters)"></textarea></div></div>
+      </div>
+      <div class="sec"><div class="notes3">
+        <div><h5>Buyer Notes</h5><textarea rows="4" style="width:100%"></textarea><h5 style="margin-top:10px">Additional Info</h5><textarea rows="3" style="width:100%"></textarea><h5 style="margin-top:10px">Buyer PO No. <input type="text" style="width:60%"></h5></div>
+        <div><h5>Staff Notes (Internal Use Only)</h5><textarea rows="11" style="width:100%"></textarea></div>
+        <div><h5>Order Summary</h5><div class="sum">
+          <span>Order Amount:</span><span>$90.00</span><span>Vendor Promotion: <span class="lk">Edit</span></span><span class="neg">- $0.00</span><span>Redeemed Rewards:</span><span class="neg">- $3.00</span>
+          <b>Subtotal:</b><b>$87.00</b><span>FG Coupon Discount:</span><span class="neg">- $0.00</span><span>Store Credit Applied:</span><span class="neg">- $0.00</span>
+          <span>Additional Discount:</span><span class="neg">- $ <input type="text" value="0" style="width:70px;text-align:right"></span><span>Handling Fee:</span><span>+ $ <input type="text" value="10.00" style="width:70px;text-align:right"></span>
+          <span>Shipping Fee:</span><span>+ $ <input type="text" value="15.80" style="width:70px;text-align:right" disabled></span>
+          <span class="gt">Estimated Rewards: <span style="color:#3c74e7">4.35 pts</span> &nbsp;&nbsp; Grand Total:</span><span class="gt">$112.80</span></div></div>
+      </div></div>
+      <div class="bot"><span class="pr">🖶 Print</span><span class="b f">Save</span></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- ============ VA WAREHOUSE (Phase 3) ============ -->
+<div class="screen" id="fr-co">
+  <span class="crumb">FR &gt; Checkout &gt; Shipping (Figma: FedEx Addition [PC] CheckOut 2136:7087)</span>
+  <div class="cases"><span class="hint">Scenario:</span>
+    <label><input type="checkbox" id="co-acct" checked> Buyer registers a Shipping Account</label>
+    <label><input type="checkbox" id="co-noexp"> Vendor A does not offer Express</label>
+    <span class="sp"></span><button class="btn sm" id="co-reset">Reset</button></div>
+  <div class="frame"><div class="fx-hdr"><span class="fx-logo2">FASHIONGO<small>WHOLESALE</small></span><span class="fx-srch">⌕ &nbsp;Feather</span><span class="fx-cam">◙</span><span class="sp"></span><span class="fx-ds">GO TO <b>DROPSHIPPING</b> ⇥</span><span class="fx-ic">💬<sup>9</sup></span><span class="fx-ic">♡</span><span class="fx-ic">👜<sup>3</sup></span><span class="fx-av">SB</span></div>
+<div class="fx-nav"><span>☰ Categories ▾</span><span>Vendors ▾</span><span>New In ▾</span><span>Best Of Best</span><span>Promotion</span><span>Premium</span><span>FG Live</span><span>FG Essentials<span class="nw">NEW</span></span></div>
+    <div class="fx-body"><div class="fx-wrap"><div class="fx-back">‹ Return to Shopping Bag</div>
+      <div class="fx-steps"><div class="on" data-n="1">SHIPPING</div><div data-n="2">PAYMENT</div><div data-n="3">ORDER REVIEW</div></div>
+      <div class="fx-grid"><div>
+        <div class="fx-card"><h3>Shipping Address<a>Change</a></h3><div class="fx-addr"><b>Sample Buyer</b><br>Sample Retail Inc.<br>100 Sample St, Los Angeles, CA 90000, United States</div></div>
+        <div class="fx-card"><h3>Shipping Method</h3><div id="co-vendors"></div><div class="fx-cont"><span class="bt" id="co-save">Save &amp; Continue</span></div><div id="co-review" style="margin-top:14px;font-size:12px"></div></div>
+      </div>
+      <div class="fx-sum"><div class="ck">Checkout 3 Vendors</div><div class="r b"><span>Total Checkout Amount</span><span>$1,920.00</span></div>
+        <div class="r"><b style="font-weight:400">Sample Vendor A</b><span>$1,120.00</span></div><div class="r g"><span>Item Amount</span><span>$1,120.00</span></div><div class="r g"><span>Shipping Cost ⓘ</span><span style="color:#333">Shipping fees apply</span></div></div>
+      </div></div></div><div class="fx-foot"><div class="w"><div><div class="lg">FASHIONGO</div><p>8:30AM-5:00PM (MON-FRI)</p><p>1-000-000-0000</p><b style="margin-top:16px">Customer Service</b><p>cs@example.com</p><b>Tech Support</b><p>tech@example.com</p><span class="bx">Sign Up to Shop</span><span class="bx">Sign Up to Sell</span></div>
+<div><b>Company</b><p>About Wholesale</p><p>About Dropshipping</p><p>Newsroom</p><p>Careers</p></div><div><b>Support</b><p>Contact Us</p><p>Help Center</p><p>Blog</p><p>Show Info</p></div><div><b>Services</b><p>Consolidated Shipping</p><p>Rewards Program</p><p>Style Match+</p><p>FASHIONGO Week</p></div>
+<div><b>Connect with us</b><p style="font-size:20px;letter-spacing:18px">◎ f ▶ P</p><span class="bx" style="width:180px;text-align:center">Subscribe to Newsletter</span><b style="margin-top:22px">Download Our App</b><span class="bx" style="margin-top:0">App Store</span><span class="bx" style="margin-top:0">Google Play</span></div>
+<div class="cp"><span>© 2002-2026 FASHIONGO.NET &nbsp;ALL RIGHTS RESERVED</span><span>Terms of Use</span><span>Buyer Services Agreement</span><span>Privacy Policy</span><span>Cookie Preferences</span><span>Do Not Sell My Personal Information</span></div></div></div>
+  </div>
+</div>
+<div class="screen" id="va-wh">
+  <span class="crumb">VA &gt; Account &gt; Vendor Information · Warehouse Information (Figma: Phase 3 VA 1864:199033)</span>
+  <div class="frame"><div class="app">
+    <div class="side"></div>
+    <div class="content"><div class="vi">
+      <div class="pt-row"><h2>Vendor Information</h2><span class="sp"></span><span class="lk" style="font-size:11px">Account Tutorial</span></div>
+      <div class="ci"><div class="ct">Company Info</div>
+        <div class="red">To update your Company Description or Meta Description or Shipped from overseas Information, please contact your FG Account Executive.</div>
+        <div class="fr"><b>Wholesale Description</b><div class="ta">Sample Vendor:<br><br>Sample company description text for the mockup.</div></div>
+        <div class="fr"><b>Dropshipping Description</b><div class="ta">Sample company description text for the mockup.</div></div>
+        <div class="fr"><b>Meta Description</b><div class="ta"></div></div>
+        <div class="fr"><b>Year Established</b><span><input type="text" value="2010" style="width:58px"> &nbsp;&nbsp; <b>Type of Company</b> &nbsp;&nbsp;&nbsp;&nbsp; Manufacturer</span></div>
+        <div class="fr"><b>Business Category</b><span><input type="text" value="URBANWEAR" style="width:254px"></span></div>
+        <div class="fr"><b>FG Category</b><div class="ta" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:10.5px">☑ Women's Apparel<span>☑ Shoes</span><span>☑ Accessories</span><span>☐ Jewelry</span><span>☑ Bags</span><span>☑ Beauty</span><span>☑ Kids</span><span>☐ Men</span><span>☑ Home</span><span>☑ Lifestyle</span><span>☐ Retailer Supplies</span></div></div>
+        <div class="h">FashionGo Account Information <span class="lk" style="font-weight:400;font-size:11px">View Policy</span></div>
+        <div class="two"><div class="fm"><b>Member Since</b><span>July 6, 2017</span><b>Company Name</b><span>Sample Vendor</span><b>Contact Person <i>*</i></b><span><input type="text" value="Sample" style="width:88px"> <input type="text" value="Vendor" style="width:88px"></span><b>Shipped from overseas</b><span style="color:#aaa">◯ Yes &nbsp; ◉ No</span></div>
+          <div class="fm"><b>Code</b><span>SMP</span><b>Email <i>*</i></b><input type="text" value="vendor@example.com"></div></div>
+        <hr>
+        <div class="two"><div class="fm"><b>Order Notification Email 1</b><input type="text"><b>Order Notification Email 2</b><input type="text"><b>Order Notification Email 3</b><input type="text"></div>
+          <div class="fm"><b>Invoice Email 1 <i>*</i></b><input type="text" value="info@example.com"><b>Invoice Email 2</b><input type="text"><b>Invoice Email 3</b><input type="text"></div></div>
+        <div style="font-size:10.5px;margin-top:10px">*If left blank, New Order Notifications will be sent to your company's main email address.</div>
+        <hr>
+        <div class="two"><div><div class="h">Showroom Address</div><div class="fm"><b>Address <i>*</i></b><input type="text" value="100 Sample Showroom Way"><b>City <i>*</i></b><input type="text" value="Los Angeles"><b>State <i>*</i></b><select><option>CA</option></select><b>Zip Code <i>*</i></b><input type="text" value="90000"><b>Country <i>*</i></b><select><option>United States</option></select><b>Tel <i>*</i></b><input type="text" value="(000) 000-0000"><b>Alt</b><input type="text"><b>Fax</b><input type="text"></div></div>
+          <div><div class="h">Billing Address</div><div class="fm"><b>Address <i>*</i></b><input type="text" value="200 Sample Billing Ave"><b>City <i>*</i></b><input type="text" value="Vernon"><b>State <i>*</i></b><select><option>CA</option></select><b>Zip Code <i>*</i></b><input type="text" value="90058"><b>Country <i>*</i></b><select><option>United States</option></select><b>Tel <i>*</i></b><input type="text" value="0000000000"><b>Fax</b><input type="text"></div></div></div>
+        <hr>
+        <div class="whb"><div class="h">Warehouse Information <span title="Add up to 6 warehouses. Your default choice appears first when using Ship with FG. Address changes apply to future orders only. Please update existing orders with any new information." style="color:#aaa;cursor:help">ⓘ</span> &nbsp; <span class="lk" id="wh-add" style="font-weight:400;font-size:11px">+ Add Warehouse</span></div>
+          <div id="wh-list"></div></div>
+        <div style="text-align:right;margin-top:14px"><span class="b f" id="wh-save">Save</span></div>
+      </div></div>
+      <div class="vfoot">© Copyright 2002-2024 by FashionGo.net. All rights reserved. <u>Terms of Use</u>|<u>Privacy Policy</u>|<u>Brand Guideline</u>|<u>Vendor Policies</u>|<u>Terms Update</u>|<u>Payment and Settlement Terms and Conditions</u><b>FashionGo<span style="color:#f15a5c">✳</span></b></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- ============ VA SHIPPING METHODS (FedEx V1.0 / USPS) ============ -->
+<div class="screen" id="va-sm">
+  <span class="crumb">VA &gt; Setting &gt; Shipping Methods (Figma: USPS Addition VA · 364:54276)</span>
+  <div class="cases"><span class="hint">Scenario:</span>
+    <label><input type="checkbox" id="sm-free"> Enrolled in FG Free Shipping</label>
+    <label><input type="checkbox" id="sm-new"> New vendor (no Preference or default set)</label>
+    <span class="sp"></span><button class="btn sm" id="sm-reset">Reset</button></div>
+  <div class="frame realf"><iframe id="real-sm-if" title="Shipping Methods" style="width:1600px;border:0;display:block"></iframe></div>
+  <div class="frame oldf" style="display:none"><div class="content">
+    <div class="sx-h"><h2>Shipping Methods</h2><span class="sp"></span><button class="sx-btn" id="sm-save">Save</button></div>
+    <div id="sm-freebn"></div>
+    <div class="sx-card"><h3>Default Settings</h3>
+      <div class="sx-q">Want lower shipping rates with FASHIONGO? <span class="qi" title="Set you default shipping preference. It can be changed for each order on the Order Details page if needed.">?</span><select id="sm-pref"><option value="SW">Yes, I'll ship with FG</option><option value="DS">No, I'll ship on my own</option></select></div>
+      <div class="sx-two"><div class="sx-opt" id="sm-card-sw"><div class="t">Ship with FG<span class="bg"></span></div><div class="d">Get the best rates through FASHIONGO with UPS, FedEx and USPS. Create shipping labels directly on our platform.</div></div>
+        <div class="sx-opt" id="sm-card-ds"><div class="t">Direct Shipping<span class="bg"></span></div><div class="d">Ship with your own account through the carrier's site and provide tracking details after shipping.</div></div></div>
+      <div class="sx-def"><label>Set default shipping method?</label><select id="sm-def"></select><div class="d" id="sm-defhint" style="color:#888;font-size:11px;margin-top:6px"></div></div>
+    </div>
+    <div class="sx-card"><h3>Your Shipping Methods</h3><div class="sx-sub">Choose which shipping methods your buyers can use.</div><div id="sm-list"></div></div>
+    <div style="text-align:right;margin-bottom:10px"><button class="sx-btn" onclick="document.getElementById('sm-save').click()">Save</button></div>
+  </div></div>
+</div>
+
+<!-- ============ WA ORDER MONITORING ============ -->
+</section>
+
+<aside class="notes" id="notes"></aside>
+</main>
+
+<!-- ============ MODALS ============ -->
+<div class="ov" id="m-status"><div class="modal"><div class="mh">Tracking Status<span class="sp"></span><button class="xbtn" data-close>✕</button></div><div class="mb">
+  <div class="steps"><div>Label Created</div><div class="on">In Transit</div><div>Delivered</div></div>
+  <div class="tl"><div>Sample package transfer event<br><small>5:15 am. April 09, 2023 · Houston, TX</small></div><div>Sample package transfer event<br><small>11:30 pm. April 08, 2023 · Dallas, TX</small></div><div>Sample departure event<br><small>03:30 pm. April 08, 2023 · Denver, CO</small></div></div>
+  <div class="kv"><span class="k">Tracking Number</span><a>TK1234 5678 9101112 1314</a><span class="k">Shipping Method</span><span>UPS 2nd Day</span><span class="k">Shipped To</span><span>Sample Buyer, Los Angeles, CA 90000</span><span class="k">Expected Delivery</span><span>Wednesday - 03/08/2023</span></div>
+</div><div class="mf"><button class="btn p" data-close>Confirm</button></div></div></div>
+
+<div class="ov" id="m-format"><div class="modal"><div class="mh">Check Tracking Format<span class="sp"></span><button class="xbtn" data-close>✕</button></div><div class="mb">
+  <p>The tracking number doesn't match the format for the selected shipping method.</p>
+  <div class="box"><div class="kv"><span class="k">Shipping Method</span><span id="fmt-method">UPS Ground (3-7 days)</span><span class="k">Tracking Number(s)</span><span id="fmt-list"></span></div></div>
+  <p class="msg w">Tracking number format not recognized. Please check for accuracy to avoid settlement delays.</p>
+</div><div class="mf"><button class="btn" data-close>Edit Shipping Info</button><button class="btn p" id="fmt-continue">Continue Anyway</button></div></div></div>
+
+<div class="ov" id="m-confirm"><div class="modal"><div class="mh">Confirm Your Tracking Number(s)<span class="sp"></span><button class="xbtn" data-close>✕</button></div><div class="mb" id="cf-body"></div>
+<div class="mf"><button class="btn" data-close>Back</button><button class="btn p" id="cf-continue">Continue</button></div></div></div>
+
+<div class="ov" id="m-wa"><div class="modal wide"><div class="mh">Order Details<span class="sp"></span><button class="xbtn" data-close>✕</button></div><div class="mb">
+  <div class="kv">
+    <span class="k">PO Number</span><a>ABC12345678</a>
+    <span class="k">Vendor / Buyer</span><span>Sample Vendor (12345) / Sample Buyer (123456)</span>
+    <span class="k">Transaction Amount</span><span>$10,000.00 (Shipping Fee $12.50)</span>
+    <span class="k">Shipping Method</span><span>UPS Ground (3-7 days)</span>
+    <span class="k">Tracking #</span><span>ZA000000000000 <a title="https://t.17track.net/en#nums=ZA000000000000">(17Track)</a></span>
+    <span class="k">Tracking Status</span><span>In Transit</span>
+    <span class="k">Settlement type</span><span id="wa-stype">Standard</span>
+  </div>
+  <hr style="border:none;border-top:1px dashed var(--line);margin:12px 0">
+  <div class="kv">
+    <span class="k">Order / Confirm Date</span><span>01/01/2023 12:00PM / 01/01/2023 12:00PM</span>
+    <span class="k">Charged Date</span><span>01/02/2023 12:00PM</span>
+    <span class="k">Fully Shipped Date</span><span>01/02/2023 12:00PM</span>
+    <span class="k">In Transit / Delivered</span><span>01/02/2023 12:00PM / –</span>
+    <span class="k">(Expected) Settlement Date</span><span><span id="wa-sdate">01/23/2023 12:00PM (system)</span> <button class="btn sm" id="wa-edit-date">Edit</button><input type="date" id="wa-date" style="display:none"><div id="wa-log" class="hint"></div></span>
+  </div>
+  <hr style="border:none;border-top:1px dashed var(--line);margin:12px 0">
+  <label><input type="checkbox" checked disabled> Proof of Shipment (In Transit)</label> <span class="hint">01/02/2023 12:00PM (System)</span><br>
+  <label><input type="checkbox" id="wa-ta"> Transfer Available (Delivered)</label><br>
+  <label><input type="checkbox" checked> Hold Transfer</label> <span class="hint">01/04/2023 12:00PM (admin)</span>
+  <p><b>Staff Notes</b><br><textarea rows="2" style="width:100%">Vendor sent the package 4 days ago but buyer hasn't received it.</textarea></p>
+</div><div class="mf"><button class="btn" data-close>Cancel</button><button class="btn p" id="wa-update">Update</button></div></div></div>
+
+<div class="ov" id="m-multi"><div class="modal wide"><div class="mh">Shipping Status<span class="sp"></span><button class="xbtn" data-close>✕</button></div><div class="mb">
+  <b>Tracking Numbers (4)</b>
+  <div class="split" style="margin-top:8px">
+    <div class="tlist" id="ml-list">
+      <div class="on" data-i="0">IZ123456789020<br><span class="st lc">Label Created</span></div>
+      <div data-i="1">IZ123456789021<br><span class="st it">In Transit</span></div>
+      <div data-i="2">IZ123456789022<br><span class="st un">Sync Pending...</span></div>
+      <div data-i="3">IZ123456789023<br><span class="st ut">Unable to Track</span></div>
+    </div>
+    <div id="ml-detail"></div>
+  </div>
+</div><div class="mf"><button class="btn p" data-close>CONFIRM</button></div></div></div>
+
+<div class="ov" id="m-osm"><div class="modal"><div class="mh">Update Order Status?<span class="sp"></span><button class="xbtn" data-close>✕</button></div><div class="mb">Order status updates automatically to shipped when tracking status is in transit. Manual changes may delay settlement.<p class="hint">※ Shown only to management (OSM) accounts. Changes are subject to Order Monitoring Transfer Hold.</p></div><div class="mf"><button class="btn" data-close>Cancel</button><button class="btn p" data-close>Update Order Status</button></div></div></div>
+
+<!-- Phase 3 generic dialog -->
+<div class="ov" id="m-dlg"><div class="modal"><div class="mh"><span id="dlg-t"></span><span class="sp"></span><button class="xbtn" data-close>✕</button></div><div class="mb" id="dlg-b"></div><div class="mf" id="dlg-f"></div></div></div>
+
+<div class="ov" id="m-box"><div class="modal wide"><div class="mh">Box Information<span class="sp"></span><button class="xbtn" data-close>✕</button></div><div class="mb">
+  <div class="kv"><span class="k">Shipping From</span><select id="bx-from"></select>
+  <span class="k">Box Quantity</span><span class="flex"><button class="btn sm" id="bx-minus">−</button><input type="text" id="bx-qty" value="1" style="width:50px"><button class="btn sm" id="bx-plus">+</button><button class="btn sm" id="bx-upd" style="display:none">Update Box Count</button><span class="sp"></span><a id="bx-manage">Manage Saved Boxes</a> <button class="btn sm" id="bx-removeall" style="display:none">Remove All Boxes</button></span></div>
+  <div id="bx-list" style="margin-top:10px;max-height:330px;overflow:auto"></div>
+  <div class="err" id="bx-err"></div>
+</div><div class="mf"><span class="hint" id="bx-fee"></span><span class="sp"></span><button class="btn" id="bx-draft">Save Draft</button><button class="btn p" id="bx-create">Get Shipping Rates</button></div></div></div>
+
+<div class="toast" id="toast"></div>
+
+
+<script>window.__PAGE="va.html";window.__PAGEOF={"va-list": "va.html", "va-swfg": "va.html", "va-wh": "va.html", "va-sm": "va.html", "wa-mon": "wa.html", "fr-co": "fr-mo.html", "fr-fs": "fr-mo.html", "fr-hist": "fr-mo.html", "fr-detail": "fr-mo.html", "mo-detail": "fr-mo.html", "email": "email.html"};window.__PAGE_IDS={missing:id=>true};</script>
+
+<script src="assets/mockup-0.js?v=20261221m2"></script>
+<script src="assets/mockup-1.js?v=20261221m2"></script>
+<script src="assets/mockup-2.js?v=20261221m2"></script>
+<script src="assets/mockup-3.js?v=20261221m2"></script>
+<script src="assets/mockup-4.js?v=20261221m2"></script>
+<script>(function(){const ids=["va-list", "va-swfg", "va-wh", "va-sm"];const want=(location.hash||"").slice(1);show(ids.includes(want)?want:ids[0])})();</script>
+<style>#ctl,#ctl-btn,#notes-tg,#mk,#mk-btn,#toast,aside.notes,.rv-bar,.crumb,.cases,#cf-body>p.hint,#dlg-b p.hint,#sw-boxarea>.msg,.fx-vend>p{display:none!important}main{display:block!important;padding:0!important}</style><script>/* 목업 안에서 도는 작은 도우미. build.py가 목업 사본에만 넣습니다(원본은 그대로).
+   바깥의 플레이어(flow.js)가 보내는 말을 듣고, 자리를 재고, 누르고, 적습니다. */
+(() => {
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden'; };
+  const all = (root = document, out = []) => { // 열린 shadow DOM까지
+    for (const e of root.querySelectorAll('*')) { out.push(e); if (e.shadowRoot) all(e.shadowRoot, out); }
+    return out;
+  };
+  // 고르는 법: "css", "css|글자"(글자가 든 요소), "|글자"(그 글자만 가진 가장 안쪽 요소). 끝에 "@2"를 붙이면 두 번째
+  const find = sel => {
+    let n = 1, m = sel.match(/^(.*)@(\d+)$/s);
+    if (m) { sel = m[1]; n = +m[2]; }
+    const cut = sel.indexOf('|'), css = (cut < 0 ? sel : sel.slice(0, cut)).trim(), text = cut < 0 ? '' : sel.slice(cut + 1).trim();
+    const flat = e => (e.innerText ?? e.textContent ?? '').replace(/\s+/g, ' ').trim() || e.getAttribute?.('aria-label') || '';
+    let list = css ? [...document.querySelectorAll(css)] : [];
+    if (css && !list.length) list = all().filter(e => e.matches(css));
+    if (!css) list = all().filter(e => !/^(SCRIPT|STYLE|HTML|BODY|HEAD)$/.test(e.tagName));
+    list = list.filter(vis);
+    if (text) {
+      const exact = list.filter(e => flat(e) === text);
+      list = exact.length ? exact : list.filter(e => flat(e).includes(text));
+      if (!css) list = list.filter(e => !list.some(x => x !== e && e.contains(x)));
+    }
+    return list[n - 1] || null;
+  };
+  const box = e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+  // 그 자리의 글자 크기(가운데 값). 글자가 없는 체크박스나 아이콘이면 글자가 있는 바깥 요소까지 올라간다. 휴대폰에서 얼마나 당길지 정할 때 쓴다
+  const letters = e => {
+    for (let up = 0; e && up < 6; up++, e = e.parentElement || e.getRootNode().host) {
+      const sizes = [];
+      for (const x of [e, ...all(e), ...(e.shadowRoot ? all(e.shadowRoot) : [])]) {
+        const n = [...x.childNodes].reduce((n, c) => n + (c.nodeType === 3 ? c.data.trim().length : 0), 0) || (x.matches('input,textarea') ? (x.value || x.placeholder || '').length : 0);
+        if (n && (vis(x) || x.assignedSlot)) for (let i = Math.min(n, 60); i--;) sizes.push(parseFloat(getComputedStyle(x).fontSize));
+      }
+      if (sizes.length > 1) return sizes.sort((a, b) => a - b)[sizes.length >> 1];
+    }
+    return null;
+  };
+  const union = rs => { const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y)); return { x, y, w: Math.max(...rs.map(r => r.x + r.w)) - x, h: Math.max(...rs.map(r => r.y + r.h)) - y }; };
+  const list = v => v == null ? [] : Array.isArray(v) ? v : [v];
+  const frames = n => new Promise(r => { const t = setTimeout(r, 40 * n); let k = n; const f = () => --k > 0 ? requestAnimationFrame(f) : (clearTimeout(t), r()); requestAnimationFrame(f); });
+  const deep = (x, y) => { let e = document.elementFromPoint(x, y); while (e?.shadowRoot) { const i = e.shadowRoot.elementFromPoint(x, y); if (!i || i === e) break; e = i; } return e; };
+  const fire = (e, type, o, K = MouseEvent) => e.dispatchEvent(new K(type, { bubbles: true, cancelable: true, composed: true, view: window, ...o }));
+  const press = e => {
+    const r = e.getBoundingClientRect(), o = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0 };
+    let t = deep(o.clientX, o.clientY);
+    if (!t || !(e.contains(t) || t.contains(e) || e.shadowRoot?.contains(t))) t = e;
+    if (t.contains(e) && t !== e) t = e;
+    fire(t, 'pointerover', o, PointerEvent); fire(t, 'mouseover', o);
+    fire(t, 'pointerdown', o, PointerEvent); fire(t, 'mousedown', { ...o, buttons: 1 });
+    (e.matches('input,textarea,select,button,a') ? e : t).focus?.({ preventScroll: true });
+    fire(t, 'pointerup', o, PointerEvent); fire(t, 'mouseup', o);
+    t.click ? t.click() : fire(t, 'click', o);
+  };
+  const inner = e => e.matches('input,textarea,select,[contenteditable]') ? e : e.querySelector('input,textarea,select') || (e.shadowRoot && all(e.shadowRoot).find(x => x.matches('input,textarea,select'))) || e;
+  const put = (e, v) => {
+    const i = inner(e);
+    if (i.isContentEditable) i.textContent = v;
+    else { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(i), 'value'); d?.set ? d.set.call(i, v) : (i.value = v); }
+    if (i !== e && 'value' in e) e.value = v;
+    for (const x of new Set([i, e])) fire(x, 'input', {}, Event);
+    return i;
+  };
+  let fileIn = null; // 마지막으로 열려던 파일 칸
+  addEventListener('click', e => { const t = e.composedPath()[0]; if (t?.matches?.('input[type=file]')) { e.preventDefault(); fileIn = t; } }, true);
+  const need = sel => { const e = find(sel); if (!e) throw new Error('Not found: ' + sel); return e; };
+  const rush = window.__flowRush, later = ms => new Promise(r => setTimeout(r, ms));
+  // 화면이 잠잠해질 때까지: 바뀌는 것도, 끝이 있는 움직임도 없이 still(ms)이 지나면 돌아온다. 길어도 max(ms)
+  let touched = performance.now();
+  new MutationObserver(() => { touched = performance.now(); }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  let preparing = true; // 첫 화면을 보이기 전. 가려져 있어 보이지 않는 등장 움직임은 바로 끝낸다
+  const moving = () => { const on = document.getAnimations().filter(a => a.playState === 'running' && isFinite(a.effect?.getComputedTiming().endTime ?? 0)); if (preparing) on.forEach(a => { try { a.finish(); } catch (e) {} }); return on.length > 0; };
+  const calm = async (still = 100, max = 1500) => { const end = performance.now() + max; for (;;) { if (moving() || (rush?.on && rush.left > 0)) touched = performance.now(); if (performance.now() - touched >= still || performance.now() > end) return; await later(25); } };
+  // 필요한 것이 나타날 때까지: 고르는 법(글자)이나 참을 돌려주는 함수
+  const until = async (what, max = 6000) => { const end = performance.now() + max; for (;;) { let ok; try { ok = typeof what === 'function' ? what() : find(what); } catch (e) { ok = null; } if (ok) return calm(); if (performance.now() > end) throw new Error('Waited too long: ' + what); await later(25); } };
+  const run = code => (0, eval)('(async()=>{' + code + '\n})()');
+  const doors = {
+    async js(q) { const v = await run(q.code); await frames(2); return v === undefined ? null : JSON.parse(JSON.stringify(v)); },
+    // 누를 자리(at)와 보여 줄 자리(view)를 잰다. 화면 밖이면 목업을 먼저 스크롤한다
+    async measure(q) {
+      for (const x of [q.at, ...list(q.view)]) if (x && !find(x)) await until(x); // 아직 만들어지는 중이면 나타날 때까지
+      const at = q.at ? need(q.at) : null, views = list(q.view).map(need);
+      const near = q.near ? find(q.near) : null; // 휴대폰에서만 쓰는 자리. 없어도 멈추지 않는다
+      const lead = at || near || views[0];
+      if (lead) {
+        const r = lead.getBoundingClientRect();
+        const over = [[.5, .5], [.5, .9]].some(([a, b]) => { const x = r.left + r.width * a, y = r.top + r.height * b, t = deep(x, y); return r.height < innerHeight * .6 && (!t || !(lead.contains(t) || t.contains(lead) || lead.shadowRoot?.contains(t) || t.getRootNode().host === lead)); }); // 고정된 띠에 가려짐
+        if (q.scroll !== false && (over || r.top < 8 || r.left < 0 || r.right > innerWidth || (r.bottom > innerHeight - 8 && !(r.top < innerHeight * .35)))) {
+          lead.scrollIntoView({ block: r.height > innerHeight * .8 ? 'start' : 'center', inline: 'nearest', behavior: 'instant' });
+          await frames(3);
+        }
+      }
+      if (lead) for (let i = 0, was = ''; i < 12; i++) { // 나타나는 중이면 멈출 때까지 기다린다
+        const now = JSON.stringify(box(lead)); if (now === was) break;
+        was = now; await new Promise(r => setTimeout(r, 60));
+      }
+      return { at: at && box(at), view: views.length ? union(views.map(box)) : null, near: near && box(near), font: q.font && lead ? letters(lead) : null, w: innerWidth, h: innerHeight };
+    },
+    async click(q) { if (!find(q.at)) await until(q.at); window.__flowPress = true; try { press(need(q.at)); } finally { window.__flowPress = false; } await frames(1); },
+    async hover(q) { const e = need(q.at), r = e.getBoundingClientRect(), o = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; for (const t of ['pointerover', 'mouseover', 'mouseenter', 'mousemove']) fire(e, t, o); },
+    async type(q) {
+      const e = need(q.at), text = String(q.text); press(e);
+      if (!q.fast) for (let i = 1; i < text.length; i++) { put(e, text.slice(0, i)); await new Promise(r => setTimeout(r, 38)); }
+      const i = put(e, text); fire(i, 'change', {}, Event); if (i !== e) fire(e, 'change', {}, Event);
+      if (q.enter) for (const t of ['keydown', 'keypress', 'keyup']) fire(i, t, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13 }, KeyboardEvent);
+    },
+    async pick(q) { // 고르는 상자(select)
+      const e = need(q.at), i = inner(e), o = [...i.options].find(o => o.textContent.trim().startsWith(q.text) || o.value === q.text);
+      if (!o) throw new Error('No such option: ' + q.text);
+      i.value = o.value; if (i !== e) e.value = o.value;
+      for (const x of new Set([i, e])) { fire(x, 'input', {}, Event); fire(x, 'change', {}, Event); }
+    },
+    async upload(q) { // 파일 고르기 창 대신, 준비한 그림(data:)을 올린 것처럼 넣는다
+      const i = (q.at && inner(need(q.at))) || fileIn || document.querySelector('input[type=file]'); if (!i) throw new Error('No file field');
+      const [head, b64] = q.text.split(','), type = head.match(/:(.*?);/)[1], b = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      const d = new DataTransfer(); d.items.add(new File([b], q.name || 'photo.jpg', { type })); i.files = d.files;
+      fire(i, 'input', {}, Event); fire(i, 'change', {}, Event);
+    },
+    async calm(q) { await calm(q.still, q.max); },
+    async calmed() { preparing = false; if (rush) rush.on = false; }, // 준비 끝: 타이머를 원래 빠르기로
+    async ping() { return { w: innerWidth, h: innerHeight }; }
+  };
+  addEventListener('message', async e => {
+    const q = e.data;
+    if (!q || q.flow !== 1 || !doors[q.do]) return;
+    let out; try { out = { ok: true, value: await doors[q.do](q) }; } catch (err) { out = { ok: false, error: String(err.message || err) }; }
+    e.source.postMessage({ flow: 1, re: q.id, ...out }, '*');
+  });
+  // 목업이 흐름 밖으로 나가지 않게 한다
+  window.open = () => null; window.alert = () => {}; window.confirm = () => true; window.print = () => {};
+  addEventListener('click', e => { const a = e.composedPath().find(x => x.tagName === 'A'); if (a && /^(https?:|mailto:|tel:)/.test(a.getAttribute('href') || '')) e.preventDefault(); }, true);
+  window.__flow = { find, all, doors, calm, until };
+  const hello = () => parent !== window && parent.postMessage({ flow: 1, ready: true }, '*');
+  // 목업의 그림을 다 받지 못해도(사내 서버의 그림 등) 화면이 만들어졌으면 시작한다
+  if (document.readyState === 'complete') hello();
+  else {
+    addEventListener('load', hello);
+    const soon = () => setTimeout(hello, 1000);
+    document.readyState === 'loading' ? addEventListener('DOMContentLoaded', soon) : soon();
+  }
+})();
+</script></body>
+</html>

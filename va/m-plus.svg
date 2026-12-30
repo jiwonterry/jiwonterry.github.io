@@ -1,0 +1,20 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="image" clip-path="url(#clip0_0_16)">
+<g id="Mask group">
+<mask id="mask0_0_16" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+<g id="Group">
+<path id="Vector" d="M0 0H24V24H0V0Z" fill="white"/>
+</g>
+</mask>
+<g mask="url(#mask0_0_16)">
+<path id="Vector_2" d="M24 0H24.8889V-0.888889H24V0ZM24 24V24.8889H24.8889V24H24ZM0 0.888889H24V-0.888889H0V0.888889ZM23.1111 0V24H24.8889V0H23.1111ZM24 23.1111H0V24.8889H24V23.1111Z" fill="#CCCCCC"/>
+</g>
+</g>
+<path id="Union" d="M12.296 8H10.8142V11.704H7.11111V13.1858H10.8151V16.8889H12.2969V13.1858H16V11.704H12.296V8Z" fill="#828282"/>
+</g>
+<defs>
+<clipPath id="clip0_0_16">
+<rect width="24" height="24" fill="white"/>
+</clipPath>
+</defs>
+</svg>
