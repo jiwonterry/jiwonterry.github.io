@@ -18,6 +18,13 @@
   addEventListener('pageshow', done); // 뒤로 가기로 돌아왔을 때 열린 채로 남지 않게
 })();
 
+// 큰 제목이 상단 바 밑으로 들어가면 Projects 자리에 지금 읽는 프로젝트 이름이 올라온다
+(() => {
+  const top = document.querySelector('.top'), h1 = document.querySelector('.project .hero h1');
+  if (!h1 || !top.querySelector('.here')) return;
+  new IntersectionObserver(([e]) => top.classList.toggle('in', !e.isIntersecting && e.boundingClientRect.top < 100), { rootMargin: `-${top.offsetHeight}px 0px 0px` }).observe(h1);
+})();
+
 // 챕터 레일: 지금 읽는 챕터와 그 챕터를 읽은 정도
 (() => {
   const links = [...document.querySelectorAll('.rail a')];
@@ -26,6 +33,10 @@
   const secs = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1))));
   const items = [...document.querySelectorAll('.rails a')];
   const narrow = matchMedia('(max-width: 960px)');
+  // 의사결정을 읽는 동안에는 몇 번째 결정인지 함께 보인다
+  const stops = [...document.querySelectorAll('.c-decisions .decision')], tab = links[secs.findIndex(s => s?.id === 'decisions')];
+  const nth = tab && stops.length > 1 ? tab.appendChild(document.createElement('span')) : null;
+  if (nth) { nth.className = 'nth'; nth.setAttribute('aria-hidden', 'true'); }
   let current = -1, queued = false;
   const update = () => {
     queued = false;
@@ -43,6 +54,7 @@
     // 왼쪽 목록은 줄마다, 휴대폰의 가로 메뉴는 통째로 지나는 배경에 맞춘다
     const on = items.map(e => { if (narrow.matches) return bar; const b = e.getBoundingClientRect(), y = (b.top + b.bottom) / 2; return !!d && d.top <= y && d.bottom > y; });
     items.forEach((e, n) => e.classList.toggle('lit', on[n]));
+    if (nth) { const at = links[i] === tab ? Math.max(1, stops.filter(s => s.getBoundingClientRect().top <= innerHeight * .45).length) : 0, t = at ? `${at}/${stops.length}` : ''; if (nth.textContent !== t) nth.textContent = t; }
     if (i === current) return;
     current = i;
     links.forEach((a, n) => n === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));

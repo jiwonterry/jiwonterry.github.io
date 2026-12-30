@@ -6,6 +6,7 @@
   const nap = ms => new Promise(r => setTimeout(r, ms));
   const LOADING = '<p>Loading the screen<i></i></p>';
   const players = [];
+  let big = false; // 휴대폰: 화면 전체를 줄여 보이다가(기본), 크게 보기를 누르면 누를 자리를 당겨 보인다. 한 번 고르면 모든 플로우에 이어진다
   let seq = 0;
   addEventListener('message', e => { if (e.data?.flow === 1) players.find(p => p.frame?.contentWindow === e.source)?.hear(e.data); });
 
@@ -24,11 +25,22 @@
       const ctl = el('div', 'flow-ctl'), btn = (t, f, c = '') => { const b = el('button', c, t); b.type = 'button'; b.onclick = f; ctl.append(b); return b; };
       this.back = btn('Back', () => this.go(this.n - 1)); this.play = btn('Try it yourself', () => this.free()); this.next = btn('Next', () => this.forward(), 'main');
       this.dots = el('div', 'flow-dots', this.steps.map(() => '<i></i>').join('')); this.dots.setAttribute('aria-hidden', 'true');
-      this.count = el('p', 'flow-count'); this.count.setAttribute('aria-hidden', 'true'); this.bar.append(this.count, this.say, ctl, this.dots); root.append(this.stage, this.bar);
+      this.count = el('p', 'flow-count'); this.count.setAttribute('aria-hidden', 'true');
+      this.lens = el('button', 'flow-lens'); this.lens.type = 'button'; this.lens.onclick = () => this.resize(!big); this.bar.append(this.count, this.lens, this.say, ctl, this.dots); root.append(this.stage, this.bar);
       this.spot.onclick = () => this.forward();
-      this.shield.onclick = () => { if (this.spot.hidden) return; this.spot.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], 320); };
-      this.slide(); this.paint();
+      this.shield.onclick = () => { if (this.root.classList.contains('whole')) return this.resize(true); if (this.spot.hidden) return; this.spot.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], 320); };
+      this.slide(); this.fit(); this.paint();
       new ResizeObserver(() => { clearTimeout(this.rt); this.rt = setTimeout(() => this.ready && this.aim(true), 120); }).observe(this.stage);
+    }
+    // 휴대폰에서 전체를 줄여 보일지, 크게 당겨 보일지
+    fit() {
+      const [w, h] = this.view || (this.data.phone && narrow.matches ? this.phone : [this.W, this.H]);
+      this.root.classList.toggle('whole', narrow.matches && !big); this.root.style.setProperty('--vw', w); this.root.style.setProperty('--vh', h);
+      this.lens.textContent = big ? 'Whole screen' : 'Zoom in';
+    }
+    resize(v) { // 누른 버튼이 손가락 밑에 그대로 있게 한다
+      const y = this.lens.getBoundingClientRect().top; big = v; players.forEach(p => { p.fit(); if (p.ready && !p.busy) { p.paint(); p.aim(true); } });
+      scrollBy({ top: this.lens.getBoundingClientRect().top - y, behavior: 'instant' });
     }
     // ---------- 목업과 주고받기 ----------
     load() {
@@ -37,7 +49,7 @@
       this.cover.innerHTML = LOADING; this.cover.hidden = false; this.ready = this.failed = false; this.error = null;
       this.frame = el('iframe'); this.frame.title = this.data.title; this.frame.tabIndex = -1; this.frame.setAttribute('aria-hidden', 'true');
       this.view = this.data.phone && narrow.matches ? this.phone : [this.W, this.H];
-      this.cam.style.width = this.view[0] + 'px'; this.cam.style.height = this.view[1] + 'px';
+      this.fit(); this.cam.style.width = this.view[0] + 'px'; this.cam.style.height = this.view[1] + 'px';
       const turn = ++this.turn; this.fresh = true; this.rushing = !!this.data.rush;
       return this.loading = (async () => {
         await new Promise((r, no) => { this.hello = r; setTimeout(() => no(new Error(turn === this.turn ? 'Took too long to load' : 'stale')), 45000); this.frame.src = this.root.dataset.src + (this.data.hash || ''); this.cam.replaceChildren(this.frame); });
@@ -87,7 +99,9 @@
         const o = 18, r = m.at || L; if (r.w * k < sw - 2 * o) { x = Math.min(x, sw - o - (r.x + r.w) * k); x = Math.max(x, o - r.x * k); } if (r.h * k < sh - 2 * o) { y = Math.min(y, sh - o - (r.y + r.h) * k); y = Math.max(y, o - r.y * k); }
         x = Math.min(0, Math.max(sw - w * k, x)); y = Math.min(0, Math.max(sh - h * k, y));
       }
-      if (narrow.matches && (m.font || 13) * k < 9.5) { // 휴대폰에서 글자가 너무 작으면 읽을 만큼 당기고, 표시할 자리를 가운데에 둔다
+      const all = this.root.classList.contains('whole');
+      if (all) { k = whole; x = (sw - w * k) / 2; y = (sh - h * k) / 2; }
+      if (!all && narrow.matches && (m.font || 13) * k < 9.5) { // 휴대폰에서 글자가 너무 작으면 읽을 만큼 당기고, 표시할 자리를 가운데에 둔다
         k = Math.max(k, Math.min(1, 10.5 / (m.font || 13)));
         const v = m.view, f = m.at || L || m.near || v || { x: 0, y: 0, w, h };
         const put = (p, d, size, full) => { // 자리가 화면보다 크면 앞쪽부터, 모달처럼 정해진 곳(view)이 있으면 그 안에서
@@ -113,12 +127,13 @@
     mark() {
       const { x, y, k, r, hit } = this.at, sw = this.stage.clientWidth, sh = this.stage.clientHeight, p = hit ? 4 : 6, q = { l: Math.max(3, x + r.x * k - p), t: Math.max(3, y + r.y * k - p) };
       Object.assign(this.spot.style, { left: q.l + 'px', top: q.t + 'px', width: Math.min(sw - 3, x + (r.x + r.w) * k + p) - q.l + 'px', height: Math.min(sh - 3, y + (r.y + r.h) * k + p) - q.t + 'px' });
+      this.spot.style.setProperty('--hit', Math.min(0, (Math.min(parseFloat(this.spot.style.width), parseFloat(this.spot.style.height)) - 40) / 2) + 'px'); // 줄여 보여도 손가락으로 누를 만큼
       this.spot.classList.toggle('look', !hit); this.spot.tabIndex = hit ? 0 : -1; this.spot.setAttribute('aria-label', hit ? 'Click the highlighted spot: ' + this.say.textContent : ''); this.spot.toggleAttribute('aria-hidden', !hit);
     }
     // 휴대폰에서는 화면을 옆으로 밀어 잘린 곳을 본다. 위아래로 밀면 페이지가 움직인다
     slide() {
       let from = null, moved = false;
-      this.stage.addEventListener('pointerdown', e => { moved = false; from = narrow.matches && this.at && !this.busy && !this.root.classList.contains('free') ? { id: e.pointerId, px: e.clientX, x: this.at.x } : null; });
+      this.stage.addEventListener('pointerdown', e => { moved = false; from = narrow.matches && big && this.at && !this.busy && !this.root.classList.contains('free') ? { id: e.pointerId, px: e.clientX, x: this.at.x } : null; });
       this.stage.addEventListener('pointermove', e => {
         if (!from || e.pointerId !== from.id) return;
         const d = e.clientX - from.px; if (!moved && Math.abs(d) < 8) return;
@@ -172,6 +187,7 @@
   }
   document.querySelectorAll('.flow').forEach(r => { const p = new Flow(r); players.push(p); r.flow = p; });
   if (!players.length) return;
+  narrow.addEventListener('change', () => players.forEach(p => { p.fit(); if (p.ready && !p.busy) p.aim(true); }));
   // 가까이 오면 미리 불러오고, 최근에 본 네 개까지는 하던 자리 그대로 남겨 둔다
   if (!/[?&]flow-test/.test(location.search)) {
     const KEEP = 4, close = new Set(); let used = 0, working = false;

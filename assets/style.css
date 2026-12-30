@@ -493,10 +493,26 @@ html.map-on { background: #1b1c21; }
   .map-stop, .map-toggle { min-height: 44px; padding: 10px 16px; }
   .jump { padding-block: 0; } .jump a, .jump .g { padding: 12px 0; }
   .rail { padding-block: 0; } .rail a { padding: 12px 0; } .rail a[aria-current]::before { bottom: 8px; }
-  .facts a { display: inline-block; padding: 10px 0; } .facts dd:has(a) { margin-block: -10px; }
+  .facts a { display: inline-block; padding: 5px 0; } .facts dd:has(a) { margin-block: -5px; }
   .chips button { min-height: 44px; }
   .note li a, .note li:last-child a { padding-block: 11px; }
   .top .menu-list .all { padding: 11px 0; }
   .near li { position: relative; } .near li a::after { content: ""; position: absolute; inset: 0; }
   .service a { display: inline-block; padding: 12px 0; margin-block: -12px; }
 }
+
+/* 케이스 스터디의 상단: Projects와 지금 읽는 프로젝트 이름이 한자리에서 바뀐다 (.top.in은 assets/app.js) */
+.menu .say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.swap { display: grid; grid-template-columns: 1fr 0fr; min-width: 0; transition: grid-template-columns .5s cubic-bezier(.22, .8, .24, 1); }
+.swap > span { grid-row: 1; min-width: 0; overflow: hidden; white-space: nowrap; transition: opacity .3s, transform .5s cubic-bezier(.22, .8, .24, 1); }
+.swap .here { font-weight: 600; opacity: 0; transform: translateY(100%); text-overflow: ellipsis; }
+.in .swap { grid-template-columns: 0fr 1fr; } .in .swap > span:first-child { opacity: 0; transform: translateY(-100%); } .in .swap .here { opacity: 1; transform: none; }
+.nth { margin-left: 6px; font-weight: 500; font-variant-numeric: tabular-nums; } .rail a .nth { margin-right: auto; }
+.top .menu-list .to-dec { display: none; }
+@media (max-width: 640px) {
+  .project .top nav, .project .menu, .project .menu summary { min-width: 0; } .project .top { gap: 14px; }
+  .project .top nav > a { overflow: hidden; max-width: 90px; transition: max-width .5s cubic-bezier(.22, .8, .24, 1), padding .5s, opacity .3s, visibility .5s; }
+  .project .top.in nav > a { max-width: 0; padding-inline: 0; opacity: 0; visibility: hidden; }
+  .top .menu-list .to-dec { display: block; margin-top: -14px; }
+}
+@media (prefers-reduced-motion: reduce) { .swap, .swap > span, .project .top nav > a { transition: none !important; } }

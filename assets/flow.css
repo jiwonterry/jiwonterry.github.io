@@ -36,7 +36,7 @@
 .brief li::before { display: none; } .brief h3 { font-size: 19px; line-height: 1.5; } .brief p { max-width: 38em; } .brief .st { display: inline-block; font-size: 13px; font-weight: 400; letter-spacing: 0; border: 1px solid var(--e); border-radius: 99px; padding: 1px 9px; margin-left: 8px; white-space: nowrap; } .brief .st::before { display: none; }
 .decision .lead { margin-top: 16px; font-size: 20px; line-height: 1.65; max-width: 36em; color: var(--k); }
 /* 모바일 목업: 휴대폰 모양으로 보이고, 설명은 오른쪽 패널에 따로 둔다 */
-.flow-count { display: none; }
+.flow-count, .flow-lens { display: none; }
 @media (min-width: 761px) {
   .flow.tall { display: grid; grid-template-columns: auto minmax(0, 30em); justify-content: center; align-items: center; gap: clamp(36px, 5vw, 80px); padding: 12px; }
   .flow.tall .flow-stage { height: min(828px, 84vh); max-height: none; border-radius: 38px; box-shadow: 0 0 0 2px #3a3d42, 0 0 0 12px #15171a, 0 24px 48px -12px rgb(0 0 0 / .28); }
@@ -47,15 +47,20 @@
 }
 @media (min-width: 761px) and (max-width: 1100px) { .flow.tall .flow-bar { padding: 22px; } .flow.tall .flow-ctl { gap: 6px; } .flow.tall .flow-ctl button { padding: 0 12px; } }
 @media (max-width: 760px) {
-  .flow-cover::before { background: none; } /* 좁은 화면은 크게 당겨 보여서 그림과 맞지 않는다 */
+  .flow:not(.whole) .flow-cover::before { background: none; } .flow.whole .flow-cover::before { background: var(--p, none) center / contain no-repeat; } /* 좁은 화면은 크게 당겨 보여서 그림과 맞지 않는다 */
   .flow { margin-inline: -8px; } .flow-stage { touch-action: pan-y; aspect-ratio: auto; height: min(118vw, 56vh); max-height: none; }
   .flow-bar { grid-template-columns: minmax(0, 1fr); padding: 16px; } .flow-say { font-size: 16px; line-height: 1.55; min-height: 9.2em; } .flow-ctl button { flex: 1; padding: 0 8px; }
   .brief li { grid-template-columns: minmax(0, 1fr); }
+  .flow.whole .flow-stage { width: 100%; height: auto; aspect-ratio: var(--vw) / var(--vh); max-height: 62vh; min-height: 0; background: color-mix(in srgb, var(--g, #dfe5e8) 45%, #fff); }
+  .flow.whole .flow-spot { border-radius: 5px; box-shadow: 0 0 0 2px var(--f-key), 0 0 0 5px color-mix(in srgb, var(--f-key) 24%, transparent); } .flow.whole .flow-spot::before { content: ""; position: absolute; inset: var(--hit, 0); }
+  .flow-bar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .flow-say, .flow-ctl { grid-column: 1 / -1; }
+  .flow-lens { display: block; min-height: 44px; margin: -10px -6px -10px 0; padding: 0 6px; border: 0; background: none; color: inherit; font: 500 14px/1 var(--sans); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .free .flow-lens { visibility: hidden; }
   .flow .flow-count { display: block; font-size: 14px; line-height: 1.4; color: var(--s, #535a64); margin: 0; }
   .flow.failed .flow-cover { align-items: end; } .flow.failed .flow-cover::before { inset: 0 0 76px; background: var(--p, none) center / contain no-repeat; } .flow.failed .flow-cover p { margin: 0 12px 16px; animation-delay: 0s; }
 }
 @media (prefers-reduced-motion: reduce) { .flow-cam { transition: none; } .flow-spot::after, .flow-cover i { animation: none; } }
 @media print { .flow { display: none; } }
 @media (max-width: 960px) { .flow-ctl button { min-height: 44px; } }
+.flow-lens:focus-visible { outline: 2px solid var(--f-key); }
 /* 휴대폰에서는 결정 옆의 장식을 빼고 글과 화면을 넓게 쓴다 */
 @media (max-width: 640px) { .c-decisions .body { padding-left: 0; } .c-decisions .body > svg { display: none; } }
