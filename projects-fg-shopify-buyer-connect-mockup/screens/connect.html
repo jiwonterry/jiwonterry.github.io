@@ -1,0 +1,327 @@
+<!-- Screen: Connect account (chosen 2026-11-16: Emily's option 2, split layout; the centered option 1 was retired).
+     PRD [Connecting]. Login, validation and error logic below.
+
+     Layout: 1080px centered composition on the large page width; two columns 1fr / 440px (~592 / 440px), 48px gutter.
+       (2026-11-16: log-in card narrowed from ~568px to 440px so fields are ~376px wide. CTA order:
+        primary "Log in and connect" full width under the password, secondary "Forgot password?" link under the
+        password field (right), tertiary sign-up line 24px below, centered, small text. Button height = Polaris default.)
+       A  Brand      — FG mark -> Shopify mark (56px tiles, 56px arrow, 16px gaps), headline, description            (left, top)
+       B  Log in     — one Polaris card, 32px inner padding                       (right, spans A + C)
+       C  Benefits   — 3 rows: 44px icon tile + title + one line, hairline between (left, under A)
+     DOM order (A, B, C) is the narrow order: message, log in, benefits. One column at 860px and below.
+
+     Reference items that Polaris / the mockup rules cannot reproduce (not replaced with something else):
+       - Headline 44px bold: Polaris headings stop at 30px, weight 500 (large-400).
+       - Purple primary button and 44px button height: primary button style and size are fixed by Polaris.
+       - Soft neutral page background and the lavender shape behind the card: needs custom CSS on the page.
+       - Purple tint on the icon tiles: only Polaris surface tokens (subdued) are allowed.
+     Logo: FG mark (Emily, Nov 16: use the FG mark here, not the FASHIONGO wordmark).
+     Brand color: no official accent palette yet; the arrow (inline SVG) can take it once confirmed. -->
+<s-page heading="Connect your FASHIONGO account" inlinesize="large">
+  <s-stack alignitems="center" paddingblockstart="large-500" paddingblockend="large-500">
+    <s-box inlinesize="1080px" maxinlinesize="100%" paddingblockstart="large-300">
+      <s-query-container>
+        <s-grid gridtemplatecolumns="@container (inline-size > 860px) 1fr 440px, 1fr" gridtemplaterows="auto 1fr" columngap="large-500" rowgap="large-400">
+
+          <!-- A. Brand message -->
+          <s-grid-item>
+            <s-stack gap="large-300">
+              <s-grid gridtemplatecolumns="56px 56px 56px" gap="base" alignitems="center">
+                <s-box inlinesize="56px" blocksize="56px">
+                  <s-image src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22 viewBox=%220 0 40 40%22%3E%3Crect width=%2240%22 height=%2240%22 rx=%2210%22 fill=%22%23101010%22/%3E%3Ctext x=%2220%22 y=%2225.2%22 text-anchor=%22middle%22 font-family=%22-apple-system, BlinkMacSystemFont, Inter, Segoe UI, sans-serif%22 font-size=%2213.5%22 font-weight=%22700%22 fill=%22%23ffffff%22 letter-spacing=%220.3%22%3EFG%3C/text%3E%3C/svg%3E" alt="FASHIONGO" inlinesize="fill" aspectratio="1/1" objectfit="contain"></s-image>
+                </s-box>
+                <s-box inlinesize="56px">
+                  <s-image src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2256%22 height=%2210%22 viewBox=%220 0 56 10%22 fill=%22none%22 stroke=%22%238a8a8a%22 stroke-width=%221.25%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M1 5H54.4M50.6 1.6 54.4 5 50.6 8.4%22/%3E%3C/svg%3E" alt="connects to" inlinesize="fill" aspectratio="56/10" objectfit="contain"></s-image>
+                </s-box>
+                <s-box inlinesize="56px" blocksize="56px" padding="small-100" background="base" borderwidth="base" bordercolor="base" borderradius="large">
+                  <s-image src="app/assets/shopify-glyph.svg" alt="Shopify" inlinesize="fill" aspectratio="1/1" objectfit="contain"></s-image>
+                </s-box>
+              </s-grid>
+              <s-stack gap="base">
+                <s-heading fontsize="large-400">Bring your FASHIONGO<br>finds to Shopify.</s-heading>
+                <s-box maxinlinesize="440px">
+                  <s-text color="subdued" fontsize="large">Add the products you buy on FASHIONGO to your Shopify store.</s-text>
+                </s-box>
+              </s-stack>
+            </s-stack>
+          </s-grid-item>
+
+          <!-- B. Log in -->
+          <s-grid-item gridrow="span 2">
+            <s-stack gap="base">
+            <s-section padding="none">
+              <s-box padding="large-300">
+                <s-stack gap="large-200">
+                  <s-heading fontsize="large-300">Log in to FASHIONGO</s-heading>
+                  <s-banner id="cn-banner" tone="critical" hidden></s-banner>
+                  <form id="cn-form">
+                    <s-stack gap="base">
+                      <s-text-field id="cn-id" label="FASHIONGO ID" autocomplete="username" placeholder="Email or user ID" details="Each FASHIONGO account connects to one Shopify store." required></s-text-field>
+                      <!-- Secondary: "Forgot password?" right under the password field, right aligned -->
+                      <s-stack gap="small-200">
+                        <s-password-field id="cn-password" label="Password" autocomplete="current-password" required></s-password-field>
+                        <s-stack direction="inline" justifycontent="end">
+                          <s-link href="#connect" id="cn-forgot">Forgot password?</s-link>
+                        </s-stack>
+                      </s-stack>
+                      <!-- Primary: full width like the fields, Polaris primary button (default height and style) -->
+                      <s-box paddingblockstart="small-200">
+                        <s-button variant="primary" type="submit" id="cn-submit" inlinesize="fill">Log in and connect</s-button>
+                      </s-box>
+                    </s-stack>
+                  </form>
+                  <!-- 2026-12-03 (PM Sooyoung, Figma comment; PRD TBD 5 "Login method for accounts registered with Google SSO"):
+                       "or" line + secondary "Continue with Google". Google sign-in opens in a new window (Google blocks it inside
+                       the Shopify admin iframe); the result is the same as "Log in and connect". MOCKUP ASSUMPTION: the Google "G"
+                       sits inside s-button as an image; Polaris s-button takes text and Polaris icons only, so the UI team may need
+                       s-clickable for the logo. -->
+                  <s-stack gap="large-200">
+                    <s-grid gridtemplatecolumns="1fr auto 1fr" gap="base" alignitems="center">
+                      <s-divider></s-divider>
+                      <s-text color="subdued" fontsize="small">or</s-text>
+                      <s-divider></s-divider>
+                    </s-grid>
+                    <s-button id="cn-google" inlinesize="fill"><s-stack direction="inline" gap="small-300" alignitems="center" justifycontent="center"><s-box id="cn-google-logo" inlinesize="16px" blocksize="16px"><s-image src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cpath fill=%22%23EA4335%22 d=%22M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z%22/%3E%3Cpath fill=%22%234285F4%22 d=%22M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z%22/%3E%3Cpath fill=%22%23FBBC05%22 d=%22M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z%22/%3E%3Cpath fill=%22%2334A853%22 d=%22M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z%22/%3E%3C/svg%3E" alt="" inlinesize="fill" aspectratio="1/1" objectfit="contain"></s-image></s-box>Continue with Google</s-stack></s-button>
+                  </s-stack>
+                  <!-- Tertiary: 24px under the button (card gap), centered, small body text -->
+                  <s-stack alignitems="center">
+                    <s-text fontsize="small"><s-text color="subdued" fontsize="small">New to FASHIONGO?</s-text> <s-link href="https://www.fashiongo.net/register/buyer" target="_blank" id="cn-signup">Create a buyer account</s-link></s-text>
+                  </s-stack>
+                </s-stack>
+              </s-box>
+            </s-section>
+            </s-stack>
+          </s-grid-item>
+
+          <!-- C. Benefits — same max width as the description above (440px), so the dividers end where the text block ends -->
+          <s-grid-item>
+            <s-box maxinlinesize="440px">
+            <s-stack gap="large">
+              <s-grid gridtemplatecolumns="44px 1fr" gap="base" alignitems="center">
+                <s-grid inlinesize="44px" blocksize="44px" alignitems="center" justifyitems="center" background="subdued" borderwidth="base" bordercolor="base" borderradius="large">
+                  <s-icon type="product"></s-icon>
+                </s-grid>
+                <s-stack gap="small-500">
+                  <s-text fontsize="large" fontweight="semibold">Push products as drafts</s-text>
+                  <s-text color="subdued">Add items you buy as drafts. You decide when to publish.</s-text>
+                </s-stack>
+              </s-grid>
+              <s-divider></s-divider>
+              <s-grid gridtemplatecolumns="44px 1fr" gap="base" alignitems="center">
+                <s-grid inlinesize="44px" blocksize="44px" alignitems="center" justifyitems="center" background="subdued" borderwidth="base" bordercolor="base" borderradius="large">
+                  <s-icon type="layer"></s-icon>
+                </s-grid>
+                <s-stack gap="small-500">
+                  <!-- 2026-12-15 (Terry): Emily's required notice (exact wording) moved here as a hover tooltip on an info icon after the title (was a line under the login card) -->
+                  <s-grid gridtemplatecolumns="auto auto" justifycontent="start" gap="small-300" alignitems="center">
+                    <s-text fontsize="large" fontweight="semibold">Track incoming inventory</s-text>
+                    <s-clickable interestfor="cn-inventory-tip" accessibilitylabel="How FASHIONGO uses your locations and inventory"><s-icon type="info" color="subdued"></s-icon></s-clickable>
+                  </s-grid>
+                  <s-text color="subdued">See your FASHIONGO orders as incoming transfers.</s-text>
+                </s-stack>
+              </s-grid>
+              <s-divider></s-divider>
+              <s-grid gridtemplatecolumns="44px 1fr" gap="base" alignitems="center">
+                <s-grid inlinesize="44px" blocksize="44px" alignitems="center" justifyitems="center" background="subdued" borderwidth="base" bordercolor="base" borderradius="large">
+                  <s-icon type="notification"></s-icon>
+                </s-grid>
+                <s-stack gap="small-500">
+                  <s-text fontsize="large" fontweight="semibold">Get product updates and low-stock alerts</s-text>
+                  <s-text color="subdued">Stay up to date on new variants and restocks.</s-text>
+                </s-stack>
+              </s-grid>
+            </s-stack>
+            </s-box>
+          </s-grid-item>
+
+        </s-grid>
+      </s-query-container>
+    </s-box>
+  </s-stack>
+</s-page>
+
+<!-- Forgot password (2026-11-17). The email is prefilled from the FASHIONGO ID field when it holds an email.
+     "Reset password" asks FASHIONGO to send its existing reset email; the new password is set from that email
+     (FASHIONGO's current reset flow), not in this app. Two states in one modal: form -> sent. -->
+<s-modal id="cn-reset-modal" heading="Reset your password">
+  <s-stack gap="base" id="cn-reset-form">
+    <!-- 2026-12-02 (Figma Dec 2): the reset email couldn’t be sent. The modal stays open and keeps the email. -->
+    <s-banner tone="critical" id="cn-reset-error" heading="Couldn’t send the reset email" hidden>Something went wrong. Try again.</s-banner>
+    <s-paragraph>Enter the email for your FASHIONGO account. We'll send you a link to reset your password.</s-paragraph>
+    <s-email-field id="cn-reset-email" label="Email" autocomplete="email" placeholder="you@example.com" required></s-email-field>
+  </s-stack>
+  <s-stack gap="base" id="cn-reset-sent" display="none">
+    <s-paragraph>If an account exists for <s-text type="strong" id="cn-reset-to"></s-text>, you’ll get an email with a link to reset your password.</s-paragraph>
+    <s-text color="subdued">Didn’t get it? Check your spam folder or <s-link id="cn-reset-again">send it again</s-link>.</s-text>
+  </s-stack>
+  <s-button slot="secondary-actions" id="cn-reset-cancel" commandfor="cn-reset-modal" command="--hide">Cancel</s-button>
+  <s-button slot="primary-action" variant="primary" id="cn-reset-send">Reset password</s-button>
+</s-modal>
+
+<!-- Required notice (Emily, 2026-11-17): keep this exact wording. 2026-12-15: shown as a tooltip on "Track incoming inventory". -->
+<s-tooltip id="cn-inventory-tip">FASHIONGO uses your locations and inventory only to create transfers, and never publishes products for you.</s-tooltip>
+
+<script type="application/json" data-scenarios>["default", "filled-in", "logging-in", "logging-in-with-google", "error-google-log-in", "error-required-fields-empty", "error-wrong-password", "error-store-already-connected", "error-no-buyer-account", "error-network", "forgot-password", "reset-error-empty-email", "reset-error-not-an-email", "reset-error-email-not-sent", "forgot-password-sent"]</script>
+<!-- Mockup panel name for the "default" scenario (it is the normal screen with data, not a special default) -->
+<script type="application/json" data-scenario-labels>{"default": "empty form"}</script>
+<script>
+  var banner = App.$('#cn-banner');
+  var idField = App.$('#cn-id'), pwField = App.$('#cn-password');
+  // PRD [Connecting] error 1-4. Text in [brackets] in the PRD is the message.
+  var MESSAGES = {
+    // error 1: wrong login credential (pw error) -> [please check your Id/password]
+    'error-wrong-password': { tone: 'critical', heading: 'Please check your ID and password', body: 'The ID or password you entered is incorrect.', field: 'Check your ID and password' },
+    // error 2: FASHIONGO store is already connected to another store -> [Store is already connected to Shopify]
+    'error-store-already-connected': { tone: 'critical', heading: 'Store is already connected to Shopify', body: 'This account is connected to another Shopify store. Disconnect it there, or use a different account.' },
+    // error 3: no buyer account is found -> onboarding within the Shopify app
+    'error-no-buyer-account': { tone: 'warning', heading: 'No buyer account found', body: 'Create a FASHIONGO buyer account to continue. Sign-up opens in a new tab.', action: 'Create a buyer account', onAction: function () { window.open('https://www.fashiongo.net/register/buyer', '_blank', 'noopener'); } },
+    // error 4: unknown error (network issue etc.) -> [network error, please try again]
+    'error-network': { tone: 'critical', heading: 'Couldn’t reach FASHIONGO', body: 'Check your connection and try again.', action: 'Try again', onAction: function () { App.$('#cn-form').requestSubmit(); } },
+    // 2026-12-03 (Figma "Log in with Google · Error"): the Google window was closed or sign-in failed. "Try again" opens it again.
+    'error-google-log-in': { tone: 'critical', heading: 'Couldn’t log in with Google', body: 'Try again, or log in with your FASHIONGO ID.', action: 'Try again', onAction: function () { googleLogin(); } }
+  };
+  var GOOGLE_ERR = 'error-google-log-in';
+  // Demo: these IDs trigger each error when you log in (default scenario)
+  var DEMO_IDS = { 'wrong@demo.com': 'error-wrong-password', 'connected@demo.com': 'error-store-already-connected', 'new@demo.com': 'error-no-buyer-account', 'offline@demo.com': 'error-network' };
+
+  function clearErrors() {
+    banner.hidden = true;
+    idField.removeAttribute('error');
+    pwField.removeAttribute('error');
+  }
+  function show(key) {
+    clearErrors();
+    var m = MESSAGES[key];
+    if (!m) return;
+    banner.setAttribute('tone', m.tone);
+    banner.setAttribute('heading', m.heading);
+    banner.innerHTML = App.esc(m.body) + (m.action ? '<s-button slot="secondary-actions" id="cn-banner-action">' + App.esc(m.action) + '</s-button>' : '');
+    banner.hidden = false;
+    if (m.field) pwField.setAttribute('error', m.field);
+    var a = App.$('#cn-banner-action');
+    if (a && m.onAction) a.addEventListener('click', m.onAction);
+  }
+
+  // filled-in: ID and password already typed, so "Log in and connect" can be tried right away (goes to Initial setup)
+  if (App.scenario === 'filled-in') {
+    idField.value = 'buyer@example.com';
+    pwField.value = 'demo-password';
+  } else if (App.scenario === GOOGLE_ERR) {
+    show(App.scenario);   // the buyer used Google, so the ID and password fields stay empty
+  } else if (MESSAGES[App.scenario]) {
+    idField.value = 'buyer@example.com';
+    show(App.scenario);
+  } else if (App.scenario === 'error-required-fields-empty') {
+    // 2026-12-02 (Figma Dec 2): "Log in and connect" clicked with both fields empty. Field messages only, no banner.
+    idField.setAttribute('error', 'Enter your FASHIONGO ID');
+    pwField.setAttribute('error', 'Enter your password');
+  } else if (App.scenario === 'logging-in') {
+    // 2026-12-02 (Figma Dec 2): waiting for FASHIONGO. The button spins and is disabled; the fields keep their values.
+    idField.value = 'buyer@example.com';
+    pwField.value = 'demo-password';
+    App.$('#cn-submit').setAttribute('loading', '');
+    App.$('#cn-google').setAttribute('disabled', '');
+  }
+
+  // Continue with Google (2026-12-03): both buttons are disabled while the Google window is open; "Continue with Google" spins.
+  // Success: same as Log in (toast, Initial setup). A Google account with no buyer account gets error 3 (error-no-buyer-account).
+  function googleWaiting(on) {
+    var g = App.$('#cn-google'), b = App.$('#cn-submit');
+    if (on) { g.setAttribute('loading', ''); b.setAttribute('disabled', ''); }
+    else { g.removeAttribute('loading'); b.removeAttribute('disabled'); }
+    App.$('#cn-google-logo').setAttribute('display', on ? 'none' : 'auto');   // the spinner replaces the logo too
+  }
+  function googleLogin() {
+    clearErrors();
+    googleWaiting(true);
+    setTimeout(function () {
+      if (!App.$('#cn-google')) return;   // the screen changed meanwhile
+      googleWaiting(false);
+      shopify.toast.show('Connected to FASHIONGO');
+      App.go('setup');
+    }, 1200);
+  }
+  App.$('#cn-google').addEventListener('click', googleLogin);
+  if (App.scenario === 'logging-in-with-google') googleWaiting(true);   // stays waiting (the Google window is open)
+
+  App.$('#cn-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    clearErrors();
+    var id = (idField.value || '').trim(), pw = pwField.value || '';
+    if (!id || !pw) {
+      if (!id) idField.setAttribute('error', 'Enter your FASHIONGO ID');
+      if (!pw) pwField.setAttribute('error', 'Enter your password');
+      return;
+    }
+    var btn = App.$('#cn-submit');
+    btn.setAttribute('loading', '');
+    setTimeout(function () {
+      btn.removeAttribute('loading');
+      var err = MESSAGES[App.scenario] && App.scenario !== GOOGLE_ERR ? App.scenario : DEMO_IDS[id.toLowerCase()];
+      if (err) { show(err); return; }
+      shopify.toast.show('Connected to FASHIONGO');
+      App.go('setup');
+    }, 700);
+  });
+  // Create a buyer account: href + target="_blank" on the link opens FASHIONGO buyer sign-up in a new tab
+
+  // Forgot password -> modal: email (prefilled from the ID field if it is an email) + Reset password / Cancel
+  var modal = App.$('#cn-reset-modal'), resetEmail = App.$('#cn-reset-email');
+  var resetForm = App.$('#cn-reset-form'), resetSent = App.$('#cn-reset-sent');
+  var sendBtn = App.$('#cn-reset-send'), cancelBtn = App.$('#cn-reset-cancel');
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var resetFailedOnce = false;
+  function resetState(sent, email) {
+    resetForm.setAttribute('display', sent ? 'none' : 'auto');
+    resetSent.setAttribute('display', sent ? 'auto' : 'none');
+    modal.setAttribute('heading', sent ? 'Check your email' : 'Reset your password');
+    sendBtn.textContent = sent ? 'Back to log in' : 'Reset password';
+    // Sent state has one button: take Cancel out of the footer, put it back for the form state
+    if (sent) cancelBtn.remove(); else if (!cancelBtn.parentNode) modal.insertBefore(cancelBtn, sendBtn);
+    if (sent) App.$('#cn-reset-to').textContent = email;
+  }
+  function openReset() {
+    if (!modal.isConnected) return;   // the screen was switched before the delayed open (scenario change)
+    var id = (idField.value || '').trim();
+    resetEmail.value = EMAIL_RE.test(id) ? id : '';
+    resetEmail.removeAttribute('error');
+    App.$('#cn-reset-error').hidden = true;
+    resetState(false);
+    modal.showOverlay();
+  }
+  App.$('#cn-forgot').addEventListener('click', function (e) { e.preventDefault(); openReset(); });
+  sendBtn.addEventListener('click', function () {
+    if (resetSent.getAttribute('display') !== 'none') { modal.hideOverlay(); pwField.value = ''; return; }
+    var email = (resetEmail.value || '').trim();
+    if (!email) { resetEmail.setAttribute('error', 'Enter your email'); return; }
+    if (!EMAIL_RE.test(email)) { resetEmail.setAttribute('error', 'Enter a valid email address'); return; }
+    resetEmail.removeAttribute('error');
+    App.$('#cn-reset-error').hidden = true;
+    sendBtn.setAttribute('loading', '');
+    setTimeout(function () {
+      sendBtn.removeAttribute('loading');
+      // reset-error-email-not-sent: the first try fails (banner), the next "Reset password" works
+      if (App.scenario === 'reset-error-email-not-sent' && !resetFailedOnce) { resetFailedOnce = true; App.$('#cn-reset-error').hidden = false; return; }
+      resetState(true, email);
+    }, 700);
+  });
+  resetEmail.addEventListener('input', function () { resetEmail.removeAttribute('error'); });
+  // 2026-12-02 (Terry's Figma comment): "send it again" sends the same reset email again
+  App.$('#cn-reset-again').addEventListener('click', function (e) { e.preventDefault(); shopify.toast.show('Email sent'); });
+
+  // Scenarios: open the modal right away (prefilled with the sample ID)
+  var RESET_SCN = ['forgot-password', 'reset-error-empty-email', 'reset-error-not-an-email', 'reset-error-email-not-sent', 'forgot-password-sent'];
+  if (RESET_SCN.indexOf(App.scenario) >= 0) {
+    // the ID is an email in these samples, so the reset email is prefilled; the empty-email case starts from a user ID
+    idField.value = App.scenario === 'reset-error-empty-email' ? 'buyer01' : 'buyer@example.com';
+    setTimeout(function () {
+      openReset();
+      if (!modal.isConnected) return;
+      if (App.scenario === 'forgot-password-sent') resetState(true, 'buyer@example.com');
+      // 2026-12-02 (Figma Dec 2): the three reset errors as their own scenarios
+      if (App.scenario === 'reset-error-empty-email') resetEmail.setAttribute('error', 'Enter your email');
+      if (App.scenario === 'reset-error-not-an-email') { resetEmail.value = 'buyer@example'; resetEmail.setAttribute('error', 'Enter a valid email address'); }
+      if (App.scenario === 'reset-error-email-not-sent') { resetFailedOnce = true; App.$('#cn-reset-error').hidden = false; }
+    }, 300);
+  }
+</script>

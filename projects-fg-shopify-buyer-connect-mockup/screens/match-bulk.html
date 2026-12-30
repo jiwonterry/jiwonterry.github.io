@@ -1,0 +1,285 @@
+<!-- Screen: Bulk match (2026-11-17, Terry)
+     A bulk edit mode for matching, modeled on Shopify's bulk editor ("Editing 15 products"): a spreadsheet with grid lines,
+     a white product row with its grey, indented variant rows under it (collapse with the chevron).
+       Entry: Manage products > "Bulk match" (every Shopify product that isn't matched yet), or picking 2+ products on
+              Match existing product (only those).
+       Columns: Product title | Status | Vendor | SKU | FASHIONGO product (product row) / FASHIONGO variant (variant rows)
+       A suggestion sits in the cell as a highlighted value with ⊗ (dismiss) ✓ (accept), like Shopify's suggested category.
+       Otherwise the cell is a picker; choosing "Not linked yet" unlinks that variant.
+     Suggestions use names only (FASHIONGO items may have no SKU): product by item name, variant by color / size names.
+     The sheet is built from s-grid / s-box with Polaris border widths (no plain HTML).
+     MOCKUP ASSUMPTION: the suggestion rules, status values and extra sample products below are not in the PRD
+     (PRD: matching by SKU only). -->
+<!-- 2026-11-18: full width like Shopify's bulk editor / Inventory list (Polaris page inlinesize accepts a length) -->
+<s-page heading="Bulk link" inlinesize="100%">
+  <s-button slot="secondary-actions" href="#my-products" id="mb-cancel">Cancel</s-button>
+  <s-button slot="primary-action" variant="primary" id="mb-save" disabled>Save</s-button>
+  <s-link slot="breadcrumb-actions" href="#my-products" id="mb-back">Manage products</s-link>
+
+  <s-stack gap="base">
+    <!-- 2026-12-02 (Figma Dec 2): save failed. Like Shopify, a red banner at the top of the page (not a toast) until the next save works. -->
+    <s-box id="mb-error" display="none">
+      <s-banner tone="critical" heading="Couldn’t save links">Your changes are still here. Try again.</s-banner>
+    </s-box>
+    <s-heading fontsize="large-300" id="mb-title">Linking products</s-heading>
+    <!-- Toolbar: search, filter, summary, accept all -->
+    <s-grid gridtemplatecolumns="minmax(0, 1fr) auto auto" gap="small" alignitems="center">
+      <s-search-field id="mb-search" label="Search" labelaccessibilityvisibility="exclusive" placeholder="Search by product title, vendor or SKU"></s-search-field>
+      <s-select id="mb-filter" label="Show" labelaccessibilityvisibility="exclusive">
+        <s-option value="all" selected>All products</s-option>
+        <s-option value="suggested">With suggestions</s-option>
+        <s-option value="unlinked">Not linked</s-option>
+        <s-option value="linked">Linked</s-option>
+      </s-select>
+      <s-box id="mb-accept-box"></s-box>
+    </s-grid>
+    <s-text color="subdued" id="mb-summary"></s-text>
+    <!-- The sheet -->
+    <s-box border="base" borderradius="base" overflow="hidden" background="base" id="mb-sheet"></s-box>
+  </s-stack>
+</s-page>
+
+<script type="application/json" data-scenarios>["default", "loading", "all-accepted", "save-failed"]</script>
+<!-- Mockup panel name for the "default" scenario (it is the normal screen with data, not a special default) -->
+<script type="application/json" data-scenario-labels>{"default": "with suggestions"}</script>
+<script>
+  var D = App.data;
+  var FROM_PICKER = App.params && App.params.source === 'picker' && App.params.ids;
+  var FROM_PUSH = App.params && App.params.from === 'push-product';
+  if (FROM_PUSH) {
+    ['#mb-cancel', '#mb-back'].forEach(function (s) { App.$(s).setAttribute('href', '#push-product'); });
+    App.$('#mb-back').textContent = 'Push products';
+  }
+
+  // Extra sample Shopify products for this screen only (shared mock data has 4). Images reuse the FASHIONGO photos,
+  // as a store usually lists the items it bought. MOCKUP ASSUMPTION.
+  function fgImg(id) { return (D.fg(id) || {}).image; }
+  var EXTRA = [
+    { id: 'x-1', title: 'Contrast trim V-neck sweater', vendor: 'Store brand', status: 'Active', image: fgImg('fg-1001'),
+      variants: [{ id: 'v1', option: 'Teal / S', sku: 'SW-TEA-S' }, { id: 'v2', option: 'Teal / M', sku: 'SW-TEA-M' }, { id: 'v3', option: 'Marsala / S', sku: 'SW-MAR-S' }, { id: 'v4', option: 'Marsala / M', sku: 'SW-MAR-M' }] },
+    { id: 'x-2', title: 'Floral lace midi dress', vendor: 'Store brand', status: 'Active', image: fgImg('fg-1002'),
+      variants: [{ id: 'v1', option: 'Sage / S', sku: '' }, { id: 'v2', option: 'Sage / M', sku: '' }, { id: 'v3', option: 'White / S', sku: '' }] },
+    { id: 'x-3', title: 'Satin draped midi dress', vendor: 'Store brand', status: 'Draft', image: fgImg('fg-1003'),
+      variants: [{ id: 'v1', option: 'Champagne / S', sku: 'DR-CHM-S' }, { id: 'v2', option: 'Champagne / M', sku: 'DR-CHM-M' }, { id: 'v3', option: 'Lipstick Red / M', sku: 'DR-LRD-M' }] },
+    { id: 'x-4', title: 'Halter fringe maxi dress', vendor: 'Store brand', status: 'Active', image: fgImg('fg-1004'),
+      variants: [{ id: 'v1', option: 'S', sku: 'FR-S' }, { id: 'v2', option: 'M', sku: 'FR-M' }, { id: 'v3', option: 'L', sku: 'FR-L' }] },
+    { id: 'x-5', title: 'Linen wide-leg pants', vendor: 'Store brand', status: 'Active', image: null,
+      variants: [{ id: 'v1', option: 'Natural / S', sku: 'LP-NAT-S' }, { id: 'v2', option: 'Natural / M', sku: 'LP-NAT-M' }] },
+    { id: 'x-6', title: 'Canvas tote bag', vendor: 'Store brand', status: 'Active', image: null,
+      variants: [{ id: 'v1', option: 'One size', sku: 'TOTE-01' }] }
+  ];
+  var BASE_STATUS = { 'gid://shopify/Product/7103': 'Draft' };
+  var ALL = D.shopifyProducts.map(function (p) { var c = {}; for (var k in p) c[k] = p[k]; c.status = BASE_STATUS[p.id] || 'Active'; return c; }).concat(EXTRA);
+  var products = FROM_PICKER ? ALL.filter(function (p) { return App.params.ids.indexOf(p.id) >= 0; }) : ALL;
+  App.$('#mb-title').textContent = (FROM_PICKER ? 'Linking ' : 'Bulk link · ') + products.length + ' products';
+
+  // ---------- Suggestions: the same SKU first, then by name (same rules as the single Match screen) ----------
+  var STOP = { the: 1, and: 1, with: 1, for: 1 };
+  function words(s) { return String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2 && !STOP[w]; }); }
+  function sameSku(sp, fp) { var s = sp.variants.map(function (v) { return String(v.sku || '').toLowerCase(); }); return fp.variants.filter(function (v) { return v.sku && s.indexOf(String(v.sku).toLowerCase()) >= 0; }).length; }
+  function score(sp, fp) { var a = words(sp.title), b = words(fp.name); var n = a.filter(function (w) { return b.indexOf(w) >= 0; }).length; return sameSku(sp, fp) * 1000 + (n ? n + n / b.length : 0); }
+  function suggestVariant(sv, fp, taken) {
+    var free = fp.variants.filter(function (f) { return !taken[f.id]; });
+    // 2026-11-18: the same SKU wins over the option names (when both sides have a SKU)
+    var key = String(sv.sku || '').trim().toLowerCase();
+    var bySku = key && free.filter(function (f) { return String(f.sku || '').trim().toLowerCase() === key; })[0];
+    if (bySku) return { id: bySku.id };
+    var parts = String(sv.option).toLowerCase().split('/').map(function (x) { return x.trim(); });
+    var colors = {}; fp.variants.forEach(function (f) { colors[f.color] = 1; });
+    var oneColor = Object.keys(colors).length === 1;
+    var hit = free.filter(function (f) {
+      return (parts.indexOf(String(f.color).toLowerCase()) >= 0 || oneColor) && parts.indexOf(String(f.size).toLowerCase()) >= 0;
+    })[0];
+    return hit ? { id: hit.id } : null;
+  }
+  var CANDIDATES = D.fgProducts.filter(function (f) { return f.variants.length; });
+  // 2026-12-08 (Terry): link rules, same as the single Link screen. A Shopify product links to ONE FASHIONGO product; a FASHIONGO
+  // product can link to SEVERAL Shopify products; each FASHIONGO variant links to one Shopify variant only.
+  // - Fully linked FASHIONGO products: disabled in the product picker ("· Already linked"), never suggested.
+  // - Partly linked: "· N of M variants linked"; their linked variants are disabled in the variant picker ("· Linked to <product>").
+  // - Two Shopify products in this batch can pick the same FASHIONGO product, but not the same FASHIONGO variant ("Duplicated").
+  // Sample (same as Link): Oversized poplin shirt's White variants are linked to "Poplin shirt – White"; Manage products items are fully linked.
+  function takenVariants(f) {   // { FASHIONGO variant id: Shopify product title } saved before this screen
+    var t = {};
+    if (!f) return t;
+    if (f.id === 'fg-1006') { f.variants.forEach(function (v) { if (v.color === 'White') t[v.id] = 'Poplin shirt – White'; }); return t; }
+    var s = D.synced.filter(function (x) { return x.fgId === f.id; })[0];
+    if (s) f.variants.forEach(function (v) { t[v.id] = s.title; });
+    return t;
+  }
+  function linkInfo(f) {
+    var n = Object.keys(takenVariants(f)).length;
+    return { count: n, total: f.variants.length, full: n > 0 && n >= f.variants.length };
+  }
+  // FASHIONGO variants already picked in this batch by other Shopify products (pi = the row to leave out)
+  function usedInBatch(fgId, pi) {
+    var u = {};
+    rows.forEach(function (r, i) { if (i !== pi && r.fg === fgId) r.vars.forEach(function (v) { if (v.id) u[v.id] = 1; }); });
+    return u;
+  }
+  function fgVariantLabel(x) { return (x.color === 'Default' ? '' : x.color + ' / ') + x.size; }
+
+  // ---------- State: rows[pi] = { fg, state: 'suggested'|'linked'|'', open, vars: [{ id, state }] } ----------
+  var ACCEPT = App.scenario === 'all-accepted' || App.scenario === 'save-failed';
+  var rows = [];
+  function suggestVariants(r, sp, pi) {
+    var fp = D.fg(r.fg), taken = Object.assign({}, takenVariants(fp), fp ? usedInBatch(fp.id, pi) : {});   // skip linked and already picked variants
+    r.vars = sp.variants.map(function () { return { id: '', state: '' }; });
+    if (!fp) return;
+    sp.variants.forEach(function (v, i) {
+      var s = suggestVariant(v, fp, taken);
+      if (s) { taken[s.id] = 1; r.vars[i] = { id: s.id, state: ACCEPT ? 'linked' : 'suggested' }; }
+    });
+  }
+  products.forEach(function (sp, pi) {
+    // Fully linked products are never suggested. If the best match is fully linked, suggest nothing (not the next-best name).
+    var best = CANDIDATES.map(function (f) { return { f: f, s: score(sp, f) }; }).sort(function (a, b) { return b.s - a.s; })[0];
+    if (best && linkInfo(best.f).full) best = null;
+    var r = best && best.s > 0 ? { fg: best.f.id, state: ACCEPT ? 'linked' : 'suggested', open: true } : { fg: '', state: '', open: true };
+    r.vars = [];
+    rows.push(r);
+    suggestVariants(r, sp, pi);
+  });
+
+  // ---------- Sheet ----------
+  var COLS = 'minmax(240px, 2fr) 110px 130px 130px minmax(300px, 3fr)';
+  function cell(inner, last) {
+    return '<s-grid alignitems="center" minblocksize="44px" paddinginline="small" paddingblock="small-400" borderwidth="' + (last ? 'none none base none' : 'none base base none') + '" bordercolor="base">' + inner + '</s-grid>';
+  }
+  function row(cells, bg) { return '<s-grid gridtemplatecolumns="' + COLS + '" background="' + bg + '">' + cells.map(function (c, i) { return cell(c, i === cells.length - 1); }).join('') + '</s-grid>'; }
+  var DASH = '<s-text color="subdued">—</s-text>';
+  // A suggested value in the cell: highlighted value + ⊗ dismiss + ✓ accept (Shopify bulk editor pattern)
+  function suggestedCell(text, key, label) {
+    // 2026-12-14: grid so ⊗ ✓ stay at the right of the same line in real Polaris (they wrapped under a long badge)
+    return '<s-grid gridtemplatecolumns="minmax(0, 1fr) auto" gap="small-300" alignitems="center">' +
+      '<s-stack direction="inline" gap="small-300" alignitems="center"><s-badge tone="info">' + App.esc(text) + '</s-badge><s-text color="subdued" fontsize="small">Suggested</s-text></s-stack>' +
+      '<s-stack direction="inline" gap="none">' +
+        '<s-button variant="tertiary" icon="x-circle" data-dismiss="' + key + '" accessibilitylabel="Dismiss suggestion for ' + App.esc(label) + '"></s-button>' +
+        '<s-button variant="tertiary" icon="check-circle" data-accept="' + key + '" accessibilitylabel="Accept suggestion for ' + App.esc(label) + '"></s-button></s-stack></s-grid>';
+  }
+  function visible(pi) {
+    var sp = products[pi], r = rows[pi];
+    var q = (App.$('#mb-search').value || '').trim().toLowerCase(), f = App.$('#mb-filter').value;
+    if (q && sp.title.toLowerCase().indexOf(q) < 0 && (sp.vendor || '').toLowerCase().indexOf(q) < 0 &&
+      !sp.variants.some(function (v) { return (v.sku || '').toLowerCase().indexOf(q) >= 0; })) return false;
+    var any = function (st) { return r.state === st || r.vars.some(function (v) { return v.state === st; }); };
+    if (f === 'suggested') return any('suggested');
+    if (f === 'linked') return r.state === 'linked' && r.vars.some(function (v) { return v.state === 'linked'; });
+    if (f === 'unlinked') return !r.fg || r.vars.some(function (v) { return !v.id; });
+    return true;
+  }
+  // 2026-12-02 (Figma Dec 2): loading — grey placeholders in the table until the products and SKU suggestions load; save disabled
+  function bar(w, h) { return '<s-box background="subdued" borderradius="base" blocksize="' + (h || 12) + 'px" inlinesize="' + w + '"></s-box>'; }
+  function draw() {
+    if (App.scenario === 'loading') {
+      App.$('#mb-sheet').innerHTML = '<s-grid gridtemplatecolumns="' + COLS + '" background="subdued">' +
+        ['Product title', 'Status', 'Vendor', 'SKU', 'FASHIONGO product / variant'].map(function (h, i) { return cell('<s-text type="strong">' + h + '</s-text>', i === 4); }).join('') + '</s-grid>' +
+        [0, 1, 2, 3, 4, 5].map(function () { return row([bar('70%'), bar('60%'), bar('70%'), bar('80%'), bar('60%')], 'base'); }).join('');
+      App.$('#mb-summary').textContent = '';
+      App.$('#mb-accept-box').innerHTML = '';
+      App.$('#mb-save').setAttribute('disabled', '');
+      return;
+    }
+    var linked = 0, total = 0, pending = 0, dupAny = false, shown = 0;
+    var head = '<s-grid gridtemplatecolumns="' + COLS + '" background="subdued">' +
+      ['Product title', 'Status', 'Vendor', 'SKU', 'FASHIONGO product / variant'].map(function (h, i) {
+        return cell('<s-text type="strong">' + h + '</s-text>', i === 4);
+      }).join('') + '</s-grid>';
+    // A FASHIONGO variant picked (linked) more than once in the whole batch is a duplicate (2026-12-08: across products too)
+    var seen = {}, dup = {};
+    rows.forEach(function (r) { if (r.fg) r.vars.forEach(function (v) { if (v.id && v.state === 'linked') { if (seen[v.id]) dup[v.id] = 1; seen[v.id] = 1; } }); });
+    var body = products.map(function (sp, pi) {
+      var r = rows[pi], fp = D.fg(r.fg), elsewhere = takenVariants(fp);
+      if (r.state === 'suggested') pending++;
+      r.vars.forEach(function (v) { total++; if (v.state === 'linked' && r.fg) linked++; if (v.state === 'suggested') pending++; if (v.id && v.state === 'linked' && dup[v.id]) dupAny = true; });
+      if (!visible(pi)) return '';
+      shown++;
+      // Product row
+      var fgCell = r.state === 'suggested' ? suggestedCell(fp.name, 'p:' + pi, sp.title) :
+        '<s-select data-product="' + pi + '" label="FASHIONGO product for ' + App.esc(sp.title) + '" labelaccessibilityvisibility="exclusive">' +
+          '<s-option value=""' + (r.fg ? '' : ' selected') + '>Not linked yet</s-option>' +
+          CANDIDATES.slice().sort(function (a, b) { return score(sp, b) - score(sp, a); }).map(function (f) {
+            var li = linkInfo(f);
+            return '<s-option value="' + f.id + '"' + (f.id === r.fg ? ' selected' : '') + (li.full && f.id !== r.fg ? ' disabled' : '') + '>' + App.esc(f.name) + ' · Style ' + f.style +
+              (li.full ? ' · Already linked' : li.count ? ' · ' + li.count + ' of ' + li.total + ' variants linked' : '') + '</s-option>';
+          }).join('') + '</s-select>';
+      // 2026-12-14: grids instead of wrapping inline stacks, so in real Polaris a long title wraps next to the
+      // thumbnail and the chevron stays at the right end of the same row (it used to drop to its own line)
+      var titleCell = '<s-grid gridtemplatecolumns="minmax(0, 1fr) auto" gap="small" alignitems="center">' +
+        '<s-grid gridtemplatecolumns="auto minmax(0, 1fr)" gap="small" alignitems="center"><s-thumbnail size="small-200" alt=""' + (sp.image ? ' src="' + sp.image + '"' : '') + '></s-thumbnail>' +
+        '<s-text>' + App.esc(sp.title) + '</s-text></s-grid>' +
+        '<s-button variant="tertiary" icon="' + (r.open ? 'chevron-up' : 'chevron-down') + '" data-toggle="' + pi + '" accessibilitylabel="' + (r.open ? 'Hide' : 'Show') + ' variants of ' + App.esc(sp.title) + '"></s-button></s-grid>';
+      var html = row([titleCell, '<s-badge tone="' + (sp.status === 'Active' ? 'success' : 'info') + '">' + sp.status + '</s-badge>', '<s-text>' + App.esc(sp.vendor || '') + '</s-text>', DASH, fgCell], 'base');
+      if (!r.open) return html;
+      // Variant rows (grey, indented)
+      return html + sp.variants.map(function (v, vi) {
+        var l = r.vars[vi], fx = fp && fp.variants.filter(function (x) { return x.id === l.id; })[0];
+        var c;
+        if (!fp) c = DASH;
+        else if (l.state === 'suggested') c = suggestedCell(fgVariantLabel(fx), 'v:' + pi + '.' + vi, sp.title + ' ' + v.option);
+        else c = '<s-stack direction="inline" gap="small-300" alignitems="center"><s-select data-variant="' + pi + ':' + vi + '" label="FASHIONGO variant for ' + App.esc(sp.title + ' ' + v.option) + '" labelaccessibilityvisibility="exclusive">' +
+          '<s-option value=""' + (l.id ? '' : ' selected') + '>Not linked yet</s-option>' + fp.variants.map(function (x) {
+            return '<s-option value="' + x.id + '"' + (x.id === l.id ? ' selected' : '') + (elsewhere[x.id] ? ' disabled' : '') + '>' + App.esc(fgVariantLabel(x)) + (x.sku ? ' · ' + x.sku : '') +
+              (elsewhere[x.id] ? ' · Linked to ' + App.esc(elsewhere[x.id]) : '') + '</s-option>';
+          }).join('') + '</s-select>' + (l.id && dup[l.id] ? '<s-badge tone="critical">Duplicated</s-badge>' : '') + '</s-stack>';
+        return row(['<s-box paddinginlinestart="large-500"><s-text>' + App.esc(v.option) + '</s-text></s-box>', DASH, DASH,
+          '<s-text' + (v.sku ? '' : ' color="subdued"') + '>' + (v.sku || '—') + '</s-text>', c], 'subdued');
+      }).join('');
+    }).join('');
+    App.$('#mb-sheet').innerHTML = head + (shown ? body : '<s-box padding="base"><s-text color="subdued">No products match these filters.</s-text></s-box>');
+    App.$('#mb-summary').textContent = linked + ' of ' + total + ' variants linked' + (pending ? ' · ' + pending + ' suggestion' + (pending === 1 ? '' : 's') + ' to review' : '') +
+      (dupAny ? ' · A FASHIONGO variant is linked to more than one Shopify variant' : '');
+    App.$('#mb-accept-box').innerHTML = pending ? '<s-button id="mb-accept-all" icon="check">Accept all suggestions</s-button>' : '';
+    var save = App.$('#mb-save');
+    save.textContent = linked ? 'Save ' + linked + ' variant' + (linked === 1 ? '' : 's') : 'Save';
+    save.toggleAttribute('disabled', !linked || dupAny);
+  }
+
+  // ---------- Interactions ----------
+  App.$('s-page').addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-accept],[data-dismiss],[data-toggle],#mb-accept-all');
+    if (!t) return;
+    if (t.id === 'mb-accept-all') {
+      rows.forEach(function (r) { if (r.state === 'suggested') r.state = 'linked'; r.vars.forEach(function (v) { if (v.state === 'suggested') v.state = 'linked'; }); });
+    } else if (t.hasAttribute('data-toggle')) {
+      var r0 = rows[+t.getAttribute('data-toggle')]; r0.open = !r0.open;
+    } else {
+      var accept = t.hasAttribute('data-accept'), key = t.getAttribute(accept ? 'data-accept' : 'data-dismiss').split(':');
+      if (key[0] === 'p') {
+        var r = rows[+key[1]];
+        if (accept) r.state = 'linked';
+        else { r.fg = ''; r.state = ''; suggestVariants(r, products[+key[1]], +key[1]); }   // dismissing the product clears its variant suggestions
+      } else {
+        var k = key[1].split('.'), rr = rows[+k[0]], v = rr.vars[+k[1]];
+        if (accept) { v.state = 'linked'; if (rr.state === 'suggested') rr.state = 'linked'; }   // accepting a variant accepts its product
+        else { v.id = ''; v.state = ''; }
+      }
+    }
+    draw();
+  });
+  App.$('s-page').addEventListener('change', function (e) {
+    var p = e.target.closest && e.target.closest('[data-product]');
+    if (p) {   // new FASHIONGO product: its variants are suggested again; "Not linked" unlinks the product and its variants
+      var r = rows[+p.getAttribute('data-product')];
+      r.fg = p.value; r.state = p.value ? 'linked' : '';
+      suggestVariants(r, products[+p.getAttribute('data-product')], +p.getAttribute('data-product'));
+      draw(); return;
+    }
+    var s = e.target.closest && e.target.closest('[data-variant]');
+    if (s) {   // "Not linked" = unlink this variant
+      var k = s.getAttribute('data-variant').split(':'), rr = rows[+k[0]], v = rr.vars[+k[1]];
+      v.id = s.value; v.state = s.value ? 'linked' : '';
+      draw(); return;
+    }
+    if (e.target.closest && e.target.closest('#mb-filter')) draw();
+  });
+  App.$('#mb-search').addEventListener('input', draw);
+  if (App.scenario === 'save-failed') App.$('#mb-error').setAttribute('display', 'auto');   // the first save failed; the next one works
+  App.$('#mb-save').addEventListener('click', function () {
+    App.$('#mb-error').setAttribute('display', 'none');
+    shopify.toast.show('Saved ' + App.$('#mb-save').textContent.replace('Save ', ''));
+    App.go(FROM_PUSH ? 'push-product' : 'my-products');
+  });
+
+  draw();
+</script>

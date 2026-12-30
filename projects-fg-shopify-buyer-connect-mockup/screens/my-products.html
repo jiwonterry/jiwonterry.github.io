@@ -1,0 +1,457 @@
+<!-- Screen: Manage products (PRD [My Fashiongo products])
+     2026-12-14 (PRD Dec 10 + Dec 14):
+     - Each row is a Shopify product (one FASHIONGO product can be split across Shopify products: sample "Poplin shirt – White").
+       Inventory is the total of its variants; the chevron expands the linked variants.
+     - Unlink is per variant, in the expanded list ("Unlink this variant?", PRD copy with Link wording). When the last variant is
+       unlinked the product leaves the list. The product-level Unlink in the ⋯ menu was removed.
+     - New variant (order-based only): variants ordered in the last 7 days that aren't in Shopify yet. The row gets a Push button that
+       pushes them right here (2026-12-15: kept as the "Push to Shopify" link under the badge, Terry's Dec 9 choice — a button read as another badge): Add as variant to this Shopify product by default, and a question whether to add the ordered items to inventory.
+     - 2026-12-15 (Emily's Dec 15 Figma, agreed with Terry): a split product shows New variant on every linked row; the inventory box
+       starts unchecked; no default location → "Receive at" in the popup; after Push, option count then option names are checked. -->
+<s-page heading="Manage products">
+  <s-button slot="secondary-actions" href="#push-product">Push products</s-button>
+  <!-- Bulk match (2026-11-17): every Shopify product that isn't matched yet, in a bulk edit sheet -->
+  <s-button slot="secondary-actions" href="#match-bulk">Bulk link</s-button>
+  <s-button slot="primary-action" variant="primary" href="#match">Link existing product</s-button>
+
+  <!-- Page header: title only (no divider); the box keeps the same space below the title as when the divider was there.
+       Page actions stay in the title bar. -->
+  <s-box paddingblockend="large-100">
+    <s-heading fontsize="large-300">Manage products</s-heading>
+  </s-box>
+
+  <s-stack gap="base" id="mp-banners"></s-stack>
+
+  <s-section padding="none">
+    <!-- 2026-12-15 (Terry): side inset back (header row and pagination looked odd edge to edge in polaris-2), plus the same space above the search bar -->
+    <s-box id="mp-table-wrap" paddinginline="small" paddingblockstart="small">
+      <!-- 2026-11-18: pagination like Push products (sample: next page available) -->
+      <s-table id="mp-table" paginate hasnextpage>
+        <s-stack slot="filters" gap="small">
+          <s-grid gridtemplatecolumns="minmax(0, 1fr) auto auto" gap="small" alignitems="center">
+            <s-search-field id="mp-search" label="Search products" labelaccessibilityvisibility="exclusive" placeholder="Search by product name or SKU"></s-search-field>
+            <!-- 2026-11-23 (Terry): filter and sort are icon-only buttons like Shopify admin lists (Apps); tooltips name them.
+                 Sort was a select; it is now a menu with a check on the current choice (same as Push products). -->
+            <s-button id="mp-filter-btn" icon="filter" commandfor="mp-filter-popover" interestfor="mp-filter-tip" accessibilitylabel="Filter by updates"></s-button>
+            <s-button id="mp-sort-btn" icon="sort" commandfor="mp-sort-menu" interestfor="mp-sort-tip" accessibilitylabel="Sort: Recently added"></s-button>
+          </s-grid>
+          <s-stack direction="inline" gap="small-300" id="mp-chips" display="none"></s-stack>
+        </s-stack>
+        <s-table-header-row>
+          <s-table-header listslot="primary">Product</s-table-header>
+          <s-table-header>Options</s-table-header>
+          <s-table-header format="numeric">Shopify inventory</s-table-header>
+          <s-table-header format="numeric">In&nbsp;transit</s-table-header>
+          <s-table-header>Updates</s-table-header>
+          <s-table-header>FASHIONGO</s-table-header>
+          <s-table-header listslot="inline"><s-text accessibilityvisibility="exclusive">Actions</s-text></s-table-header>
+        </s-table-header-row>
+        <s-table-body id="mp-body"></s-table-body>
+      </s-table>
+    </s-box>
+    <s-box id="mp-empty" padding="base" display="none"></s-box>
+    <!-- Couldn't load the list (load-error scenario) -->
+    <s-box id="mp-load-error" paddinginline="base" paddingblock="large-500" display="none">
+      <s-stack gap="base" alignitems="center">
+        <s-icon type="alert-circle" tone="critical"></s-icon>
+        <s-stack gap="small-300" alignitems="center"><s-heading>Couldn’t load your products</s-heading>
+          <s-text color="subdued">Something went wrong. Check your connection.</s-text></s-stack>
+        <s-button id="mp-retry-load">Try again</s-button>
+      </s-stack>
+    </s-box>
+  </s-section>
+
+  <s-paragraph color="subdued" fontsize="small">Product details come from Shopify. In transit and updates come from FASHIONGO.</s-paragraph>
+</s-page>
+
+<s-popover id="mp-filter-popover">
+  <s-box padding="base">
+    <s-choice-list id="mp-filter-list" label="Show products with" multiple name="updates">
+      <s-choice value="name">Name updated</s-choice>
+      <s-choice value="description">Description updated</s-choice>
+      <s-choice value="price">Price updated</s-choice>
+      <s-choice value="images">Images updated</s-choice>
+      <s-choice value="newVariant">New variant</s-choice>
+      <s-choice value="restocked">Restocked by vendor</s-choice>
+      <s-choice value="lowStock">Low stock</s-choice>
+    </s-choice-list>
+  </s-box>
+</s-popover>
+
+<s-menu id="mp-sort-menu" accessibilitylabel="Sort"></s-menu>
+<s-tooltip id="mp-filter-tip">Filter by updates</s-tooltip>
+<s-tooltip id="mp-sort-tip">Sort: Recently added</s-tooltip>
+
+<s-menu id="mp-row-menu" accessibilitylabel="Product actions">
+  <s-button icon="external" id="mp-menu-view">View on FASHIONGO</s-button>
+  <s-button icon="link" id="mp-menu-rematch">Change links</s-button>
+</s-menu>
+
+<s-modal id="mp-unmatch-modal" heading="Unlink this variant?">
+  <!-- 2026-12-02 (Figma Dec 2): unlink failed. The modal stays open; the product stays linked and in the list. -->
+  <s-box id="mp-unmatch-error" paddingblockend="base" display="none">
+    <s-banner tone="critical" heading="Couldn’t unlink this variant">It’s still linked. Try again.</s-banner>
+  </s-box>
+  <!-- 2026-12-14 (PRD Dec 14): per variant; PRD copy with Link wording -->
+  <s-paragraph id="mp-unmatch-text">Inventory updates and alerts for this variant will stop, and the link will be deleted. Transfers already created stay as they are. You can link it again later.</s-paragraph>
+  <s-button slot="secondary-actions" commandfor="mp-unmatch-modal" command="--hide">Cancel</s-button>
+  <s-button slot="primary-action" variant="primary" tone="critical" id="mp-unmatch-confirm">Unlink</s-button>
+</s-modal>
+
+<!-- 2026-12-14 (PRD Dec 10/14): Push from the New variant notification. Add as variant to this Shopify product is preselected;
+     the push asks whether to add the ordered items to inventory (transfer from the last 7 days' orders, received by shipping status). -->
+<s-modal id="mp-push-modal" heading="Push new variant"></s-modal>
+
+<script type="application/json" data-scenarios>["empty", "default", "filtered-low-stock", "new-variant-push", "new-variant-no-location", "new-variant-option-name", "new-variant-option-count", "unlink-variant", "loading", "load-error", "unlink-failed"]</script>
+<!-- Mockup panel name for the "default" scenario (it is the normal screen with data, not a special default) -->
+<script type="application/json" data-scenario-labels>{"default": "with products"}</script>
+<script>
+  var D = App.data;
+  var rows = D.synced.slice();
+  // 2026-12-14 sample: one FASHIONGO product split across Shopify products — Oversized poplin shirt's White variants are linked to
+  // "Poplin shirt – White" (same sample as Push products and Link). Its Blue stripe variants aren't linked (not ordered → no alert).
+  rows.push({ fgId: 'fg-1006', shopifyId: 'gid://shopify/Product/9010', title: 'Poplin shirt – White', shopifyQty: 18, inTransit: 0,
+    alerts: ['newVariant'], lastPurchase: '2026-12-12', onlyColor: 'White' });
+  // 2026-12-15 (Emily's Dec 15 Figma, PRD Dec 14): its Blue stripe variants are linked to "Striped poplin shirt". Blue stripe / L was
+  // ordered and isn't in Shopify yet, so BOTH rows of the product show the New variant alert (push from a row preselects that row's product).
+  rows.push({ fgId: 'fg-1006', shopifyId: 'gid://shopify/Product/9011', title: 'Striped poplin shirt', shopifyQty: 9, inTransit: 0,
+    alerts: ['newVariant'], lastPurchase: '2026-12-12', onlyColor: 'Blue stripe' });
+  var unlinkedV = {};   // shopifyId → { variant label: true } unlinked in this session
+  // Filter passed from the Dashboard (Manage products / Low stock rows): App.params.updates = alert types
+  var active = App.params && App.params.updates ? App.params.updates.slice() : App.scenario === 'filtered-low-stock' ? ['lowStock'] : [];
+  if (App.params) delete App.params.updates;   // used once: the side menu link later opens the full list
+  var menuTarget = null;
+  // 2026-12-09 sample (same as Push products): Elegant Satin's Lipstick Red / L is new on FASHIONGO and not in Shopify yet
+  var NOT_IN_SHOPIFY = { 'fg-1003': ['Lipstick Red / L'], 'fg-1006': ['Blue stripe / L'] };
+  var ORDERED = { 'fg-1003': { qty: 3, po: 'PO-48311', date: 'Dec 11' }, 'fg-1006': { qty: 2, po: 'PO-48420', date: 'Dec 12' } };   // 2026-12-14 sample: the order behind the New variant alert
+  var TONES = { lowStock: 'critical', restocked: 'success', newVariant: 'info' };
+  // Sort menu (icon-only button, 2026-11-23): the current choice has a check; the tooltip names it
+  var sortBy = 'recent';
+  var SORTS = [['recent', 'Recently added'], ['name', 'Product name A–Z']];
+  function drawSort() {
+    var cur = SORTS.filter(function (s) { return s[0] === sortBy; })[0][1];
+    App.$('#mp-sort-menu').innerHTML = SORTS.map(function (s) {
+      return '<s-button data-sort="' + s[0] + '"' + (s[0] === sortBy ? ' icon="check"' : '') + '>' + s[1] + '</s-button>';
+    }).join('');
+    App.$('#mp-sort-btn').setAttribute('accessibilitylabel', 'Sort: ' + cur);
+    App.$('#mp-sort-tip').textContent = 'Sort: ' + cur;
+  }
+
+  function filtered() {
+    var q = (App.$('#mp-search').value || '').trim().toLowerCase();
+    var out = rows.filter(function (r) {
+      var fg = D.fg(r.fgId);
+      if (q && r.title.toLowerCase().indexOf(q) < 0 && !fg.variants.some(function (v) { return v.sku.toLowerCase().indexOf(q) >= 0; })) return false;
+      if (active.length && !active.some(function (a) { return r.alerts.indexOf(a) >= 0; })) return false;
+      return true;
+    });
+    var sort = sortBy;
+    out.sort(sort === 'name' ? function (a, b) { return a.title.localeCompare(b.title); } : function (a, b) { return b.lastPurchase.localeCompare(a.lastPurchase); });
+    return out;
+  }
+
+  function chips() {
+    App.$('#mp-chips').innerHTML = active.map(function (a) {
+      return '<s-clickable-chip removable data-alert="' + a + '">' + App.esc(D.alertLabels[a]) + '</s-clickable-chip>';
+    }).join('');
+    // 2026-12-14: hide the empty chip row so the gap under the search bar matches Push products
+    App.$('#mp-chips').setAttribute('display', active.length ? 'auto' : 'none');
+    App.$('#mp-filter-list').values = active;
+  }
+
+  // Options as counts per option, e.g. "2 colors · 4 sizes" (a product with one default color shows sizes only)
+  function optionCounts(fg, onlyColor) {
+    var colors = {}, sizes = {};
+    (fg.variants || []).filter(function (v) { return !onlyColor || v.color === onlyColor; }).forEach(function (v) { if (v.color && v.color !== 'Default') colors[v.color] = 1; if (v.size) sizes[v.size] = 1; });
+    var c = Object.keys(colors).length, z = Object.keys(sizes).length, out = [];
+    // 2026-12-14: no-break space so real Polaris (narrow auto-sized column) never splits "2 / colors" onto two lines
+    if (c) out.push(c + (c === 1 ? '\u00a0color' : '\u00a0colors'));
+    if (z) out.push(z + (z === 1 ? '\u00a0size' : '\u00a0sizes'));
+    return out;   // one line each (2026-11-17: stacked, in case option names get long)
+  }
+  // 2026-12-09: Shopify inventory can be expanded to show each Shopify variant's inventory (total stays on the product row).
+  // Sample split: the product total spread over its variants that are in Shopify (fixed weights so it looks uneven but stable).
+  var expanded = {};
+  function variantStock(r, fg) {
+    var skip = NOT_IN_SHOPIFY[r.fgId] || [], gone = unlinkedV[r.shopifyId] || {};
+    var vs = (fg.variants || []).filter(function (v) { return !r.onlyColor || v.color === r.onlyColor; })
+      .map(function (v) { return { label: (v.color && v.color !== 'Default' ? v.color + ' / ' : '') + v.size }; })
+      .filter(function (v) { return skip.indexOf(v.label) < 0 && !gone[v.label]; });
+    var w = vs.map(function (_, i) { return (i * 7 + 3) % 5; }), sum = w.reduce(function (a, b) { return a + b; }, 0) || 1, left = r.shopifyQty;
+    vs.forEach(function (v, i) { v.qty = i === vs.length - 1 ? left : Math.min(left, Math.round(r.shopifyQty * w[i] / sum)); left -= v.qty; });
+    return vs;
+  }
+  function variantRows(r, fg) {
+    return variantStock(r, fg).map(function (v) {
+      return '<s-table-row><s-table-cell><s-box paddinginlinestart="large-500"><s-text color="subdued">' + App.esc(v.label) + '</s-text></s-box></s-table-cell>' +
+        '<s-table-cell></s-table-cell>' +
+        // same stack as the product row, with an empty box in place of the chevron so the numbers line up
+        '<s-table-cell><s-stack direction="inline" gap="small-300" alignitems="center" justifycontent="end">' + (v.qty === 0 ? '<s-text tone="critical">0</s-text>' : '<s-text>' + v.qty + '</s-text>') + '<s-box inlinesize="32px"></s-box></s-stack></s-table-cell>' +
+        '<s-table-cell></s-table-cell><s-table-cell></s-table-cell><s-table-cell></s-table-cell>' +
+        // 2026-12-14 (PRD Dec 14): Unlink per variant
+        // 2026-12-15 (Terry): a text link "Unlink" instead of the ⊗ icon, which read as delete (Polaris has no broken-link icon)
+        '<s-table-cell><s-link data-unlink="' + App.esc(r.shopifyId) + '" data-vlabel="' + App.esc(v.label) + '" accessibilitylabel="Unlink ' + App.esc(v.label) + '">Unlink</s-link></s-table-cell></s-table-row>';
+    }).join('');
+  }
+  function draw() {
+    var list = filtered();
+    var empty = App.scenario === 'empty';
+    // 2026-11-18: loading (spinner on the table) and load error (message + Try again)
+    var loading = App.scenario === 'loading', loadErr = App.scenario === 'load-error';
+    if (loadErr) list = [];   // loading keeps the rows under the table's spinner (Polaris table loading)
+    App.$('#mp-table').toggleAttribute('loading', loading);
+    App.$('#mp-load-error').setAttribute('display', loadErr ? 'auto' : 'none');
+    App.$('#mp-table-wrap').setAttribute('display', empty || loadErr ? 'none' : 'auto');
+    App.$('#mp-empty').setAttribute('display', empty ? 'auto' : 'none');
+    App.$('#mp-body').innerHTML = list.map(function (r) {
+      var fg = D.fg(r.fgId);
+      // 2026-12-09 (PRD Dec 9): "N new variant(s)" = variants not in Shopify yet (new on FASHIONGO, or ordered but not pushed);
+      // hover lists them. The row gets a Push button (opens Push products with "Add as variant").
+      var nv = NOT_IN_SHOPIFY[r.fgId] || [];
+      var badges = r.alerts.map(function (a) {
+        if (a === 'newVariant' && nv.length) return '<s-clickable interestfor="mp-nv-' + r.shopifyId.replace(/\D/g, '') + '" accessibilitylabel="' + nv.length + ' new variant' + (nv.length === 1 ? '' : 's') + '"><s-badge tone="info">' + nv.length + ' new variant' + (nv.length === 1 ? '' : 's') + '</s-badge></s-clickable>' +
+          '<s-tooltip id="mp-nv-' + r.shopifyId.replace(/\D/g, '') + '">Ordered, not in Shopify yet: ' + App.esc(nv.join(', ')) + '</s-tooltip>';
+        return '<s-badge tone="' + (TONES[a] || 'auto') + '">' + App.esc(D.alertLabels[a]) + '</s-badge>';
+      }).join('');
+      return '<s-table-row>' +
+        // Grid (thumbnail | text) so a long name wraps next to the thumbnail instead of dropping below it
+        '<s-table-cell><s-grid gridtemplatecolumns="auto auto" justifycontent="start" gap="small" alignitems="start">' +
+          '<s-thumbnail size="small" alt="" src="' + fg.image + '"></s-thumbnail>' +
+          '<s-stack gap="none"><s-link href="#admin-block" data-shopify="' + r.shopifyId + '" data-fgid="' + r.fgId + '" data-title="' + App.esc(r.title) + '">' + App.esc(r.title) + '</s-link>' +
+          // Vendor only (2026-11-17: "Pushed / Matched" removed)
+          '<s-text color="subdued">' + App.esc(fg.vendor) + '</s-text></s-stack></s-grid></s-table-cell>' +
+        '<s-table-cell>' + (function (o) { return o.length ? '<s-stack gap="none">' + o.map(function (x) { return '<s-text>' + App.esc(x) + '</s-text>'; }).join('') + '</s-stack>' : '—'; })(optionCounts(fg, r.onlyColor)) + '</s-table-cell>' +
+        '<s-table-cell><s-stack direction="inline" gap="small-300" alignitems="center" justifycontent="end">' + (r.alerts.indexOf('lowStock') >= 0 ? '<s-text tone="critical">' + r.shopifyQty + '</s-text>' : '<s-text>' + r.shopifyQty + '</s-text>') +
+          '<s-button variant="tertiary" icon="' + (expanded[r.shopifyId] ? 'chevron-up' : 'chevron-down') + '" data-expand="' + App.esc(r.shopifyId) + '" accessibilitylabel="' + (expanded[r.shopifyId] ? 'Hide' : 'Show') + ' variants"></s-button></s-stack></s-table-cell>' +
+        // 2026-12-14: right-aligned with a stack; real Polaris can drop numeric alignment for rows added by script
+        '<s-table-cell><s-stack direction="inline" justifycontent="end">' + (r.inTransit ? '<s-text>' + r.inTransit + '</s-text>' : '<s-text color="subdued">0</s-text>') + '</s-stack></s-table-cell>' +
+        // 2026-12-09: the push action is a link on its own line under the badges, so it doesn't read as another badge
+        '<s-table-cell>' + (badges ? '<s-stack gap="small-300"><s-stack direction="inline" gap="small-300" alignitems="center">' + badges + '</s-stack>' +
+          (nv.length && r.alerts.indexOf('newVariant') >= 0 ? '<s-link data-push-new="' + App.esc(r.shopifyId) + '" accessibilitylabel="Push the new variants of ' + App.esc(r.title) + '">Push to Shopify</s-link>' : '') + '</s-stack>' : '<s-text color="subdued">No updates</s-text>') + '</s-table-cell>' +
+        // View ↗ (2026-11-17): Polaris buttons only take a leading icon, so this is a clickable area with "View" + small
+        // Polaris "external" icon after it; opens the FASHIONGO item in a new tab
+        '<s-table-cell><s-stack direction="inline" gap="small-200" alignitems="center"><s-clickable href="' + (fg.url || 'https://www.fashiongo.net') + '" target="_blank" data-fg="' + r.fgId + '" paddinginline="small-200" paddingblock="small-400" borderradius="base" accessibilitylabel="View ' + App.esc(r.title) + ' on FASHIONGO (opens in a new tab)">' +
+          '<s-stack direction="inline" gap="small-400" alignitems="center"><s-text>View</s-text><s-icon type="external" size="small"></s-icon></s-stack></s-clickable></s-stack></s-table-cell>' +
+        '<s-table-cell><s-button variant="tertiary" icon="menu-horizontal" accessibilitylabel="Actions for ' + App.esc(r.title) + '" commandfor="mp-row-menu" data-row="' + App.esc(r.shopifyId) + '"></s-button></s-table-cell>' +
+        '</s-table-row>' + (expanded[r.shopifyId] ? variantRows(r, fg) : '');
+    }).join('');
+    if (!list.length && !empty && !loadErr) {   // load error has its own message (no "no match" state on top)
+      App.$('#mp-body').innerHTML = '';
+      App.$('#mp-empty').setAttribute('display', 'auto');
+      App.$('#mp-empty').innerHTML = '<s-empty-state heading="No products match these filters"><s-text slot="subheading">Clear the filters to see all products.</s-text><s-button slot="secondary-actions" id="mp-clear">Clear filters</s-button></s-empty-state>';
+      App.$('#mp-clear').addEventListener('click', function () { active = []; App.$('#mp-search').value = ''; chips(); draw(); });
+    }
+  }
+
+  if (App.scenario === 'empty') {
+    App.$('#mp-empty').innerHTML = '<s-empty-state heading="No FASHIONGO products in Shopify yet">' +
+      // 2026-11-18: Push only (no Match here — matching stays in the title bar: Match existing product / Bulk match)
+      '<s-text slot="subheading">Push products from FASHIONGO to get started.</s-text>' +
+      '<s-button slot="primary-action" variant="primary" href="#push-product">Push products</s-button></s-empty-state>';
+  }
+
+  App.$('#mp-search').addEventListener('input', draw);
+  App.$('#mp-sort-menu').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-sort]');
+    if (b) { sortBy = b.getAttribute('data-sort'); drawSort(); draw(); }
+  });
+  App.$('#mp-filter-list').addEventListener('change', function (e) { active = e.currentTarget.values; chips(); draw(); });
+  App.$('#mp-chips').addEventListener('remove', function (e) {
+    var a = e.target.getAttribute('data-alert');
+    active = active.filter(function (x) { return x !== a; }); chips(); draw();
+  });
+  // Listen on this screen's own page element: the app root stays across screens, so a listener there piled up on every visit (one toast per visit)
+  App.$('s-page').addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-row],[data-fg],[data-shopify]');
+    if (!t) return;
+    if (t.hasAttribute('data-row')) menuTarget = t.getAttribute('data-row');
+    // View: opens the item on FASHIONGO in a new tab (the real s-clickable honors target="_blank";
+    // the mockup shim doesn't pass target through, so open it here)
+    if (t.hasAttribute('data-fg') && t.tagName === 'S-CLICKABLE') { e.preventDefault(); window.open(t.getAttribute('href'), '_blank', 'noopener'); return; }
+    // Product name -> that product's details page in Shopify admin (the "Products" screen with our FASHIONGO block)
+    if (t.hasAttribute('data-shopify')) { e.preventDefault(); App.go('admin-block', { fgId: t.getAttribute('data-fgid'), title: t.getAttribute('data-title') }); }
+  });
+  // The ⋯ button's click is taken by the menu (it doesn't reach the page), so remember the row on press / focus too
+  ['pointerdown', 'focusin'].forEach(function (ev) {
+    App.$('s-page').addEventListener(ev, function (e) {
+      var t = e.target.closest && e.target.closest('[data-row]');
+      if (t) menuTarget = t.getAttribute('data-row');
+    }, true);
+  });
+  function rowOf(id) { return rows.filter(function (x) { return x.shopifyId === id; })[0]; }
+  App.$('#mp-menu-view').addEventListener('click', function () { var r = rowOf(menuTarget), f = r && D.fg(r.fgId); window.open((f && f.url) || 'https://www.fashiongo.net', '_blank', 'noopener'); });
+  // 2026-11-23: opens Match in rematch mode for this product (was: Match step 1 with nothing chosen)
+  App.$('#mp-menu-rematch').addEventListener('click', function () { var r = rowOf(menuTarget); App.go('match', { rematch: r && r.fgId }); });
+  var unlinkTarget = null;   // { id: Shopify product id, label: variant }
+  function askUnlink(id, label, failed) {
+    unlinkTarget = { id: id, label: label };
+    var r = rowOf(id);
+    App.$('#mp-unmatch-modal').setAttribute('heading', 'Unlink ' + label + '?');
+    App.$('#mp-unmatch-text').textContent = (r ? r.title + ' · ' + label + '. ' : '') +
+      'Inventory updates and alerts for this variant will stop, and the link will be deleted. Transfers already created stay as they are. You can link it again later.';
+    App.$('#mp-unmatch-error').setAttribute('display', failed ? 'auto' : 'none');
+    App.$('#mp-unmatch-modal').showOverlay();
+  }
+  App.$('#mp-body').addEventListener('click', function (e) {
+    var x = e.target.closest && e.target.closest('[data-expand]');
+    if (x) { var id = x.getAttribute('data-expand'); expanded[id] = !expanded[id]; draw(); return; }
+    var u = e.target.closest && e.target.closest('[data-unlink]');
+    if (u) { askUnlink(u.getAttribute('data-unlink'), u.getAttribute('data-vlabel')); return; }
+    var b = e.target.closest && e.target.closest('[data-push-new]');
+    if (b) openPush(b.getAttribute('data-push-new'));
+  });
+  App.$('#mp-unmatch-confirm').addEventListener('click', function () {
+    App.$('#mp-unmatch-error').setAttribute('display', 'none');
+    var t = unlinkTarget, r = t && rowOf(t.id);
+    App.$('#mp-unmatch-modal').hideOverlay();
+    if (!r) return;
+    (unlinkedV[t.id] = unlinkedV[t.id] || {})[t.label] = true;
+    var left = variantStock(r, D.fg(r.fgId));
+    if (!left.length) {   // PRD: when all variants are unlinked, the product leaves this list
+      rows = rows.filter(function (x) { return x !== r; });
+      shopify.toast.show('Unlinked ' + t.label + '. ' + r.title + ' left the list');
+    } else {
+      r.shopifyQty = left.reduce(function (n, v) { return n + v.qty; }, 0);   // sample: the row total follows the linked variants
+      shopify.toast.show('Unlinked ' + t.label);
+    }
+    draw();
+  });
+
+  // ---------- 2026-12-14 (PRD Dec 10/14): Push from the New variant notification ----------
+  // 2026-12-15 (Terry + Emily): the inventory box starts unchecked (PRD: the push flow ASKS whether to add inventory).
+  // When it's checked and the order's address matches no Shopify location and no default location is set, "Receive at" shows
+  // in the same popup (PRD Dec 14; same choices as the Dashboard "Choose location"). After Push with Add as variant, the same
+  // checks as Push products run: number of options first, then option names (PRD Dec 14).
+  var PM = App.$('#mp-push-modal'), pushRow = null;
+  // 2026-12-28 (Terry): exception only — setup and Settings require a location, so this happens when the chosen one was deleted in Shopify.
+  var NO_LOCATION = App.scenario === 'new-variant-no-location';
+  // Sample Shopify options of the row's product (Push products uses the same checks): renamed or removed in Shopify per scenario
+  function shopOpts(r) {
+    if (r.shopifyId === 'gid://shopify/Product/9010' && App.scenario === 'new-variant-option-name') return ['Colour', 'Size'];
+    if (r.shopifyId === 'gid://shopify/Product/9010' && App.scenario === 'new-variant-option-count') return ['Size'];
+    return ['Color', 'Size'];
+  }
+  function others(r) { return rows.filter(function (x) { return x.fgId === r.fgId && x !== r; }); }
+  function pushButtons(primaryId, primaryLabel) {
+    return '<s-button slot="secondary-actions" commandfor="mp-push-modal" command="--hide">Cancel</s-button>' +
+      '<s-button slot="primary-action" variant="primary" id="' + primaryId + '">' + primaryLabel + '</s-button>';
+  }
+  function openPush(id, checked) {
+    pushRow = rowOf(id); if (!pushRow) return;
+    var nv = NOT_IN_SHOPIFY[pushRow.fgId] || [], o = ORDERED[pushRow.fgId] || { qty: 0 };
+    PM.setAttribute('heading', 'Push ' + (nv.length === 1 ? 'new variant' : nv.length + ' new variants') + ' to Shopify');
+    PM.innerHTML = '<s-stack gap="base">' +
+      '<s-paragraph>' + App.esc(nv.join(', ')) + (nv.length === 1 ? ' was' : ' were') + ' ordered on FASHIONGO but ' + (nv.length === 1 ? 'isn’t' : 'aren’t') + ' in Shopify yet.</s-paragraph>' +
+      '<s-choice-list id="mp-push-choice" label="How do you want to push it?" name="mp-push-choice">' +
+        '<s-choice value="add" selected>Add as variant to ' + App.esc(pushRow.title) + '<s-text slot="details">The product’s title, description and images don’t change.</s-text></s-choice>' +
+        '<s-choice value="new">Create new product</s-choice>' +
+      '</s-choice-list>' +
+      '<s-box id="mp-push-info"><s-banner tone="info">If this product is published in your store, the added variants may be shown right away. Inventory is added after the items arrive.</s-banner></s-box>' +
+      '<s-divider></s-divider>' +
+      // PRD: the push asks whether to add the ordered quantity (orders of the last 7 days) to inventory — unchecked until the buyer says yes
+      '<s-checkbox id="mp-push-inv"' + (checked ? ' checked' : '') + ' label="Add the ' + o.qty + ' ordered item' + (o.qty === 1 ? '' : 's') + ' to inventory"' +
+        ' details="From ' + App.esc(o.po || '') + ' (confirmed ' + App.esc(o.date || '') + '). Received when the shipment arrives' + (NO_LOCATION ? '.' : ', at the location that matches its shipping address or your default receiving location.') + '"></s-checkbox>' +
+      (NO_LOCATION ? '<s-box id="mp-push-loc" display="' + (checked ? 'auto' : 'none') + '"><s-stack gap="base">' +
+        '<s-paragraph>The shipping address doesn’t match any of your Shopify locations, and you don’t have a default receiving location. Choose where to receive these items.</s-paragraph>' +
+        '<s-choice-list id="mp-push-locs" label="Receive at" name="mp-push-locs">' +
+          '<s-choice value="loc-1" selected>Main warehouse</s-choice><s-choice value="loc-2">Melrose boutique</s-choice><s-choice value="loc-3">Pop-up (Austin)</s-choice>' +
+          '<s-choice value="new">Create a new location for this address</s-choice>' +
+        '</s-choice-list>' +
+        '<s-text color="subdued">To skip this next time, set a default receiving location in Settings.</s-text>' +
+      '</s-stack></s-box>' : '') +
+      '</s-stack>' + pushButtons('mp-push-go', 'Push');
+    PM.showOverlay();
+    // real Polaris: a choice list added by script can miss the selected choice, so set it explicitly
+    setTimeout(function () {
+      var c = PM.querySelector('#mp-push-choice'); if (c) c.values = ['add'];
+      var l = PM.querySelector('#mp-push-locs'); if (l) l.values = ['loc-1'];
+    }, 0);
+  }
+  // Number of options differs → can't add (same copy as Push products, PRD proposal)
+  function askCount(fo, so) {
+    var alt = others(pushRow);
+    PM.setAttribute('heading', 'Can’t add as a variant');
+    PM.innerHTML = '<s-banner tone="critical" heading="The number of options doesn’t match">This FASHIONGO product has ' + fo.length + ' options (' + fo.join(', ') + '), but the selected Shopify product has ' + so.length + ' (' + so.join(', ') + '). Variants can only be added to a Shopify product with the same number of options. Choose another Shopify product or create a new product.</s-banner>' +
+      '<s-button slot="secondary-actions" commandfor="mp-push-modal" command="--hide">Cancel</s-button>' +
+      // PRD: the user can choose another Shopify product — offered when the FASHIONGO product is linked to another one
+      (alt.length ? '<s-button slot="secondary-actions" id="mp-push-other" data-to="' + App.esc(alt[0].shopifyId) + '">Choose another product</s-button>' : '') +
+      '<s-button slot="primary-action" variant="primary" id="mp-push-asnew">Create new product</s-button>';
+  }
+  // Option name not found → choose the Shopify option to use (same as Push products "Match options"; used for this push only)
+  function askNames(missing, free) {
+    PM.setAttribute('heading', 'Match options');
+    PM.innerHTML = '<s-stack gap="base"><s-paragraph>' + missing.map(function (o) { return '“' + App.esc(o) + '”'; }).join(', ') + (missing.length === 1 ? ' wasn’t' : ' weren’t') + ' found in ' + App.esc(pushRow.title) + '. Choose the Shopify option to use. This is used for this push only.</s-paragraph>' +
+      missing.map(function (o) {
+        return '<s-select data-opt="' + App.esc(o) + '" label="FASHIONGO option “' + App.esc(o) + '”">' +
+          '<s-option value="">Choose a Shopify option</s-option>' + free.map(function (f) { return '<s-option value="' + App.esc(f) + '">' + App.esc(f) + '</s-option>'; }).join('') + '</s-select>';
+      }).join('') + '</s-stack>' +
+      '<s-button slot="secondary-actions" commandfor="mp-push-modal" command="--hide">Cancel</s-button>' +
+      '<s-button slot="primary-action" variant="primary" id="mp-push-addv" disabled>Add variants</s-button>';
+  }
+  var pending = null;   // { how, inv } kept while the option checks are asked
+  function finishPush(how, inv) {
+    var nv = NOT_IN_SHOPIFY[pushRow.fgId] || [], fgId = pushRow.fgId, title = pushRow.title;
+    rows.forEach(function (x) { if (x.fgId === fgId) x.alerts = x.alerts.filter(function (a) { return a !== 'newVariant'; }); });   // the alert leaves every row of the product
+    delete NOT_IN_SHOPIFY[fgId];
+    if (inv) pushRow.inTransit += (ORDERED[fgId] || { qty: 0 }).qty;   // sample: the ordered items show as in transit
+    PM.hideOverlay();
+    shopify.toast.show(how === 'new' ? 'Created a new draft product with ' + nv.length + ' variant' + (nv.length === 1 ? '' : 's') : 'Added ' + nv.length + ' variant' + (nv.length === 1 ? '' : 's') + ' to ' + title);
+    draw();
+  }
+  PM.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.id === 'mp-push-choice') {
+      var c = t.values && t.values[0];
+      PM.querySelector('#mp-push-info').setAttribute('display', c === 'new' ? 'none' : 'auto');
+    } else if (t && t.id === 'mp-push-inv') {
+      var loc = PM.querySelector('#mp-push-loc'); if (loc) loc.setAttribute('display', t.checked ? 'auto' : 'none');
+    } else if (t && t.hasAttribute && t.hasAttribute('data-opt')) {
+      var sels = Array.prototype.slice.call(PM.querySelectorAll('[data-opt]'));
+      var b = PM.querySelector('#mp-push-addv'); if (b) b.toggleAttribute('disabled', !sels.every(function (x) { return x.value; }));
+    }
+  });
+  PM.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('s-button');
+    if (!b || !pushRow) return;
+    if (b.id === 'mp-push-go') {
+      var c = PM.querySelector('#mp-push-choice'), how = (c && c.values && c.values[0]) || 'add';
+      var inv = PM.querySelector('#mp-push-inv').checked;
+      pending = { how: how, inv: inv };
+      b.setAttribute('loading', '');
+      setTimeout(function () {
+        b.removeAttribute('loading');
+        if (how === 'add') {
+          var fo = ['Color', 'Size'], so = shopOpts(pushRow);
+          if (fo.length !== so.length) { askCount(fo, so); return; }
+          var missing = fo.filter(function (o) { return so.indexOf(o) < 0; });
+          if (missing.length) { askNames(missing, so.filter(function (o) { return fo.indexOf(o) < 0; })); return; }
+        }
+        finishPush(how, inv);
+      }, 800);
+    } else if (b.id === 'mp-push-addv') finishPush('add', pending && pending.inv);
+    else if (b.id === 'mp-push-asnew') finishPush('new', pending && pending.inv);
+    else if (b.id === 'mp-push-other') openPush(b.getAttribute('data-to'), pending && pending.inv);   // back to the popup, now adding to the other linked product
+  });
+
+  chips();
+  drawSort();
+  // unlink-failed: the first Unlink failed (banner in the modal); the next Unlink works, Cancel closes it with nothing changed
+  function firstVariant() { var r = rows[0]; expanded[r.shopifyId] = true; draw(); return { id: r.shopifyId, label: variantStock(r, D.fg(r.fgId))[0].label }; }
+  if (App.scenario === 'unlink-failed' || App.scenario === 'unlink-variant') setTimeout(function () {
+    if (!App.$('#mp-unmatch-modal')) return;   // the screen was switched meanwhile
+    var v = firstVariant(); askUnlink(v.id, v.label, App.scenario === 'unlink-failed');
+  }, 300);
+  // 2026-12-15: the push scenarios open from "Poplin shirt – White" (split product, Emily's Dec 15 Figma sample);
+  // no-location opens with the box checked so "Receive at" shows; the option scenarios open the check right after Push.
+  if (App.scenario.indexOf('new-variant-') === 0) setTimeout(function () {
+    if (!App.$('#mp-push-modal')) return;
+    openPush('gid://shopify/Product/9010', NO_LOCATION);
+    if (App.scenario === 'new-variant-option-name') { pending = { how: 'add', inv: false }; askNames(['Color'], ['Colour']); }
+    if (App.scenario === 'new-variant-option-count') { pending = { how: 'add', inv: false }; askCount(['Color', 'Size'], ['Size']); }
+  }, 300);
+  App.$('#mp-retry-load').addEventListener('click', function () {
+    var b = App.$('#mp-retry-load'); b.setAttribute('loading', '');
+    setTimeout(function () { App.scenario = 'default'; b.removeAttribute('loading'); draw(); }, 800);
+  });
+  draw();
+</script>

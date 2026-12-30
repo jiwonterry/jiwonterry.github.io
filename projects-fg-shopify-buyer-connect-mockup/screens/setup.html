@@ -1,0 +1,195 @@
+<!-- Screen: Initial setup (PRD [Setting], shown once after connecting; push is blocked until saved)
+     Same copy, validation and price-rule behavior as Settings (design/settings-ux-analysis.md ST-UX-01, 03, 05, 06, 07, 08).
+     No "Connected store" section here (PRD: not shown on the initial setting page). -->
+<s-page heading="Initial setup" inlinesize="small">
+  <s-button slot="primary-action" variant="primary" id="su-save">Save and continue</s-button>
+  <!-- Page header (2026-11-23): same title style as Dashboard / Settings (title only, no divider) -->
+  <s-box paddingblockend="large-100">
+    <s-heading fontsize="large-300">Initial setup</s-heading>
+  </s-box>
+  <!-- 2026-11-23: card titles moved inside the cards, so the cards are spaced by a stack (gap base) instead of the outside headers -->
+  <!-- 2026-12-02 (Figma Dec 2): save failed. Like Shopify, a red banner at the top of the page (not a toast) that stays until the next save works. -->
+  <s-box paddingblockend="base" id="su-error" display="none">
+    <s-banner tone="critical" heading="Couldn’t save your settings">Your changes are still here. Try again.</s-banner>
+  </s-box>
+  <s-box paddingblockend="base">
+  <s-banner tone="info" heading="Finish setup to start pushing products">
+    You can change these anytime in Settings.
+  </s-banner>
+  </s-box>
+
+  <form id="su-form">
+  <s-stack gap="base">
+    <s-section accessibilitylabel="Pricing">
+      <s-stack gap="base">
+        <!-- 2026-11-23: title + description kept together (like Shopify's "Currency display"); the price example is the field's help text -->
+        <s-stack gap="small-300">
+          <s-heading>Pricing</s-heading>
+          <s-text color="subdued">Based on the FASHIONGO price. Applies only to products you push from now on.</s-text>
+          <!-- 2026-12-14 (PRD Dec 14): prices are in USD and pushed without conversion (PRD proposal copy) -->
+          <s-text color="subdued">Prices are calculated in USD and pushed as they are, without conversion to your Shopify store currency.</s-text>
+        </s-stack>
+      <s-stack gap="base">
+        <s-choice-list id="su-pricing" label="Pricing rule" labelaccessibilityvisibility="exclusive" name="pricing">
+          <s-choice value="margin" selected>
+            Markup on original price
+            <s-box slot="secondary-content" paddingblockstart="small-200" paddingblockend="base" id="su-margin-box">
+              <s-number-field id="su-margin" label="Markup percentage" labelaccessibilityvisibility="exclusive" suffix="%" value="" min="0" step="1" inputmode="numeric"></s-number-field>
+            </s-box>
+          </s-choice>
+          <s-choice value="markup">
+            Fixed markup
+            <s-box slot="secondary-content" paddingblockstart="small-200" paddingblockend="base" id="su-markup-box">
+              <s-money-field id="su-markup" label="Markup amount" labelaccessibilityvisibility="exclusive" value="" min="0" currencycode="USD"></s-money-field>
+            </s-box>
+          </s-choice>
+        </s-choice-list>
+      </s-stack>
+      </s-stack>
+    </s-section>
+
+    <!-- 2026-11-23: Automatic push + Inventory receiving merged into one card (two independent toggles) -->
+    <s-section accessibilitylabel="Automation">
+      <s-stack gap="base">
+        <s-heading>Automation</s-heading>
+        <!-- 2026-12-09 (PRD Dec 9): only ordered variants are created; a product already linked gets a New variant alert instead -->
+        <s-switch id="su-create" label="Auto-push new products" details="When an order is confirmed, the ordered variants are added to Shopify as drafts. If the product is already in Shopify, you’ll see New variant instead." checked></s-switch>
+        <s-divider></s-divider>
+        <s-switch id="su-receive" label="Auto-receive inventory" details="When a tracked shipment is delivered, the quantity is added to your inventory." checked></s-switch>
+      </s-stack>
+    </s-section>
+
+    <!-- 2026-11-23: own card, independent of Auto-receive. 2026-12-28 (Terry): required here, nothing preselected, so the first address never becomes the default by accident. Differs from PRD Dec 14 (optional). -->
+    <s-section accessibilitylabel="Default receiving location">
+      <s-stack gap="base">
+        <s-heading>Default receiving location</s-heading>
+        <s-select id="su-location" label="Location" labelaccessibilityvisibility="exclusive" placeholder="Select a location" required details="Used when an order’s shipping address doesn’t match any of your Shopify locations.">
+          <s-option value="loc-1">Main warehouse</s-option>
+          <s-option value="loc-2">Melrose boutique</s-option>
+          <s-option value="loc-3">Pop-up (Austin)</s-option>
+        </s-select>
+      </s-stack>
+    </s-section>
+
+    <!-- 2026-12-04 (PM): email notifications are out of scope, so the "Also email me about low stock" checkbox was removed. No emails are sent. -->
+    <s-section accessibilitylabel="Manage low stock">
+      <s-stack gap="base">
+        <s-heading>Manage low stock</s-heading>
+        <s-switch id="su-low" label="Alert me when products run low" checked></s-switch>
+        <s-box>
+          <s-number-field id="su-low-qty" label="Low stock number" labelaccessibilityvisibility="exclusive" suffix="or fewer left" value="" min="1" step="1" inputmode="numeric"></s-number-field>
+        </s-box>
+      </s-stack>
+    </s-section>
+  </s-stack>
+  </form>
+  <!-- 2026-12-02 (Figma Dec 2): loading — grey placeholders in the same cards, "Save and continue" disabled (same as Settings) -->
+  <s-stack gap="base" id="su-loading" display="none"></s-stack>
+</s-page>
+
+<script type="application/json" data-scenarios>["default", "loading", "validation-errors", "save-failed"]</script>
+<!-- Mockup panel name for the "default" scenario (it is the normal screen with data, not a special default) -->
+<script type="application/json" data-scenario-labels>{"default": "initial values"}</script>
+<script>
+  var SAMPLE = 18.5;                 // example FASHIONGO original price used in the helper text
+  function money(n) { return '$' + (Math.round(n * 100) / 100).toFixed(2); }
+
+  // Retail price: selected rule only + live example
+  function rule() { var v = App.$('#su-pricing').values; return v && v[0] ? v[0] : 'margin'; }
+  function setRule(r) {
+    App.$('#su-pricing').values = [r];
+    Array.prototype.forEach.call(App.$$('#su-pricing s-choice'), function (c) { c.toggleAttribute('selected', c.getAttribute('value') === r); });
+    showRule();
+  }
+  function showRule() {
+    var r = rule();
+    App.$('#su-margin-box').setAttribute('display', r === 'margin' ? 'auto' : 'none');
+    App.$('#su-markup-box').setAttribute('display', r === 'markup' ? 'auto' : 'none');
+    examples();
+  }
+  function examples() {
+    var m = App.$('#su-margin').value.trim(), k = App.$('#su-markup').value.trim();
+    var okM = /^\d+$/.test(m), okK = /^\d+(\.\d{1,2})?$/.test(k);
+    App.$('#su-margin').setAttribute('details', okM
+      ? 'Example: a ' + money(SAMPLE) + ' item with a ' + Number(m) + '% markup sells for ' + money(SAMPLE * (1 + Number(m) / 100)) + '.'
+      : 'Example: a ' + money(SAMPLE) + ' item with a 120% markup sells for ' + money(SAMPLE * 2.2) + '.');
+    App.$('#su-markup').setAttribute('details', okK
+      ? 'Example: a ' + money(SAMPLE) + ' item with a ' + money(Number(k)) + ' markup sells for ' + money(SAMPLE + Number(k)) + '.'
+      : 'Adds the same dollar amount to every product.');
+  }
+  // Low stock help text under the number (2026-11-23): low = total stock across all variants and locations, at or below the number
+  function lowHelp(el, on) {
+    var v = el.value.trim();
+    el.setAttribute('details', !on ? 'Turn on alerts to set a number.'
+      : /^\d+$/.test(v) && Number(v) >= 1
+        ? 'Products with ' + Number(v) + ' or fewer left (total across all variants and locations) show in Manage products and on the Dashboard.'
+        : 'Products at or below this number (total across all variants and locations) show in Manage products and on the Dashboard.');
+  }
+  function sync() {
+    App.$('#su-low-qty').toggleAttribute('disabled', !App.$('#su-low').checked);
+    lowHelp(App.$('#su-low-qty'), App.$('#su-low').checked);
+  }
+
+  // Validation: PRD [Setting] input limits
+  function check(el, ok, msg) { if (ok) el.removeAttribute('error'); else el.setAttribute('error', msg); return ok; }
+  function validate() {
+    var ok = true;
+    if (rule() === 'margin') ok = check(App.$('#su-margin'), /^\d+$/.test(App.$('#su-margin').value.trim()), 'Enter a whole number, 0 or more') && ok;
+    else ok = check(App.$('#su-markup'), /^\d+(\.\d{1,2})?$/.test(App.$('#su-markup').value.trim()), 'Enter an amount of $0.00 or more, up to 2 decimal places') && ok;
+    if (rule() === 'margin') App.$('#su-markup').removeAttribute('error'); else App.$('#su-margin').removeAttribute('error');
+    if (App.$('#su-low').checked) ok = check(App.$('#su-low-qty'), /^\d+$/.test(App.$('#su-low-qty').value.trim()) && Number(App.$('#su-low-qty').value) >= 1, 'Enter a whole number, 1 or more') && ok;
+    else App.$('#su-low-qty').removeAttribute('error');
+    ok = check(App.$('#su-location'), !!App.$('#su-location').value, 'Select a location') && ok;
+    return ok;
+  }
+
+  App.$('#su-pricing').addEventListener('change', showRule);
+  ['#su-margin', '#su-markup'].forEach(function (id) { App.$(id).addEventListener('input', function () { App.$(id).removeAttribute('error'); examples(); }); });
+  App.$('#su-low-qty').addEventListener('input', function () { App.$('#su-low-qty').removeAttribute('error'); lowHelp(App.$('#su-low-qty'), App.$('#su-low').checked); });
+  App.$('#su-low').addEventListener('change', function () { sync(); if (!App.$('#su-low').checked) App.$('#su-low-qty').removeAttribute('error'); });
+  App.$('#su-receive').addEventListener('change', sync);
+  App.$('#su-location').addEventListener('change', function () { App.$('#su-location').removeAttribute('error'); });
+
+  setRule('margin');
+  sync();
+  if (App.scenario === 'loading') {
+    var bar = function (w, h) { return '<s-box background="subdued" borderradius="base" blocksize="' + (h || 12) + 'px" inlinesize="' + w + '"></s-box>'; };
+    App.$('#su-loading').innerHTML = ['Pricing', 'Automation', 'Default receiving location', 'Manage low stock'].map(function (h) {
+      return '<s-section accessibilitylabel="' + h + '"><s-stack gap="base"><s-heading>' + h + '</s-heading><s-stack gap="small">' + bar('70%') + bar('220px', 32) + '</s-stack></s-stack></s-section>';
+    }).join('');
+    App.$('#su-form').hidden = true;
+    App.$('#su-loading').setAttribute('display', 'auto');
+    App.$('#su-save').setAttribute('disabled', '');
+  }
+  if (App.scenario === 'save-failed') {
+    App.$('#su-margin').value = '120';
+    App.$('#su-low-qty').value = '5';
+    App.$('#su-location').value = 'loc-1';
+    examples(); sync();
+    App.$('#su-error').setAttribute('display', 'auto');
+  }
+  if (App.scenario === 'validation-errors') {
+    App.$('#su-margin').value = '-10';
+    App.$('#su-low-qty').value = '0';
+    examples();
+    validate();
+  }
+  // Top-right button submits the form (Enter in a field still works too)
+  App.$('#su-save').addEventListener('click', function () { App.$('#su-form').requestSubmit(); });
+  App.$('#su-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!validate()) { shopify.toast.show('Fix the highlighted fields', { isError: true }); return; }
+    App.$('#su-error').setAttribute('display', 'none');   // the error banner stays until a save works (save-failed: this next try works)
+    // Keep what was entered so Settings shows the same values afterwards (mockup session store)
+    var st = App.data.settings;
+    // Fields start empty (2026-11-23): save only the selected rule's value, so the other one keeps its default
+    st.pricing = rule();
+    if (st.pricing === 'margin') st.margin = Number(App.$('#su-margin').value); else st.markup = Number(App.$('#su-markup').value);
+    st.createOnOrder = App.$('#su-create').checked; st.receiveInventory = App.$('#su-receive').checked; st.location = App.$('#su-location').value;
+    st.lowStock = App.$('#su-low').checked; if (st.lowStock) st.lowStockQty = Number(App.$('#su-low-qty').value);   // field starts empty (2026-11-23)
+    st.emailLowStock = false; st.emailUpdates = false;   // no emails: out of scope (PM, 2026-12-04)
+    st.complete = true;
+    shopify.toast.show('Setup saved');
+    App.go('dashboard', { firstVisit: true });   // new store: lands on the dashboard's new-user state
+  });
+</script>

@@ -1,0 +1,452 @@
+<!-- Screen: Match existing product (PRD [My Fashiongo products] matching flow: Shopify product -> FASHIONGO product -> variants)
+     2026-11-17 (Terry): variants are linked one by one. Each Shopify variant row has a FASHIONGO variant picker, prefilled from
+     suggestions: the same SKU first (2026-11-18), otherwise by name (FASHIONGO items may have no SKU): the product by a shared
+     SKU or the item name, each variant by the same SKU or the same option names (color / size, e.g. "White / S"). A suggestion shows a "Suggested" badge and is applied with ✓ or dismissed with ✕;
+     a linked variant can be unlinked one at a time. Only linked variants are saved ("Match N variants").
+     Picking 2+ Shopify products in step 1 opens the bulk editor (#match-bulk).
+     PRD differences (to raise as a PRD comment): PRD says matching is by SKU only, suggestions by same SKU, and variant-level
+     unmatch is TBD. -->
+<s-page heading="Link existing product" inlinesize="base">
+  <s-button slot="secondary-actions" href="#my-products">Cancel</s-button>
+  <s-button slot="primary-action" variant="primary" id="mt-confirm" disabled>Link variants</s-button>
+  <s-link slot="breadcrumb-actions" href="#my-products">Manage products</s-link>
+
+  <!-- 2026-12-02 (Figma Dec 2): save failed. Like Shopify, a red banner at the top of the page (not a toast) until the next save works. -->
+  <s-box id="mt-error" paddingblockend="base" display="none">
+    <s-banner tone="critical" heading="Couldn’t save links">Your changes are still here. Try again.</s-banner>
+  </s-box>
+
+  <s-section heading="1. Shopify product">
+    <s-stack gap="base" id="mt-step1"></s-stack>
+  </s-section>
+
+  <s-section heading="2. FASHIONGO product">
+    <s-stack gap="base" id="mt-step2"></s-stack>
+  </s-section>
+
+  <s-section heading="3. Link variants" padding="none">
+    <s-box id="mt-step3"></s-box>
+  </s-section>
+</s-page>
+<!-- 2026-12-08: moved out of the step 3 summary into a tooltip on the info icon -->
+<s-tooltip id="mt-sync-tip">Only linked variants get inventory updates.</s-tooltip>
+
+<!-- Shopify product picker (2026-11-17). Our own modal instead of App Bridge resourcePicker: Shopify's picker has a fixed look
+     (no status / inventory / vendor columns) and can't hide products that are already matched (PRD).
+     MOCKUP ASSUMPTION: status and inventory come from the Admin API; the numbers below are sample values. -->
+<s-modal id="mt-picker" heading="Select Shopify products" size="large" padding="none">
+  <s-box padding="base">
+    <s-stack gap="small">
+      <s-search-field id="mt-picker-search" label="Search products" labelaccessibilityvisibility="exclusive" placeholder="Search by product name, vendor or SKU"></s-search-field>
+      <s-text color="subdued">Linked products aren’t shown.</s-text>
+    </s-stack>
+  </s-box>
+  <s-box paddinginline="small" paddingblockend="small" id="mt-picker-list"></s-box>
+  <s-button slot="secondary-actions" commandfor="mt-picker" command="--hide">Cancel</s-button>
+  <s-button slot="primary-action" variant="primary" id="mt-picker-select" disabled>Select</s-button>
+</s-modal>
+
+<s-modal id="mt-replace-modal" heading="Replace existing links?">
+  <s-paragraph id="mt-replace-text">2 existing links will be replaced.</s-paragraph>
+  <s-button slot="secondary-actions" commandfor="mt-replace-modal" command="--hide">Cancel</s-button>
+  <s-button slot="primary-action" variant="primary" id="mt-replace-confirm">Save changes</s-button>
+</s-modal>
+
+<script type="application/json" data-scenarios>["no-shopify-products", "no-fashiongo-products", "default", "shopify-selected", "no-suggestions", "fashiongo-already-linked", "fashiongo-partly-linked", "loading-variants", "review", "all-linked", "duplicate-variant", "save-failed"]</script>
+<!-- Mockup panel name for the "default" scenario (it is the normal screen with data, not a special default) -->
+<script type="application/json" data-scenario-labels>{"default": "start"}</script>
+<script>
+  var D = App.data;
+  var shopifyProduct = null, fgProduct = null;
+  // Change links (2026-11-23, Terry; was "Rematch" / "Relink variants"): Manage products ⋯ > "Change links" opens this screen in rematch mode for that product
+  // (App.params.rematch = FASHIONGO id of the linked row). The FASHIONGO product is fixed; only the Shopify product has
+  // "Change" (2026-12-02, Terry: this is the FASHIONGO app, so buyers want to swap the Shopify product; replaces "FASHIONGO only").
+  // The picker then takes one product. Picking a new one sends step 3 back to suggestions for the new pair. Current links are prefilled;
+  // a changed row shows "Was: …" and "Save changes" asks "Replace existing matches?".
+  var RM = App.params && App.params.rematch ? D.synced.filter(function (s) { return s.fgId === App.params.rematch; })[0] : null;
+  if (App.params) delete App.params.rematch;   // used once: switching scenarios in the Mockup panel shows the normal flow
+  var RM_PRODUCT = null;
+  if (RM && D.fg(RM.fgId)) {
+    // The linked Shopify product (sample): its variants carry the same options and SKUs as the FASHIONGO item
+    var rf = D.fg(RM.fgId);
+    RM_PRODUCT = { id: RM.shopifyId, title: RM.title, image: rf.image, vendor: rf.vendor,
+      variants: rf.variants.map(function (v) { return { id: 'rm-' + v.id, option: (v.color === 'Default' ? '' : v.color + ' / ') + v.size, sku: v.sku }; }) };
+  }
+  var REMATCH = App.scenario === 'rematch' || !!RM_PRODUCT;
+  // Opened from Push products (row menu > Match existing product): the FASHIONGO product is already chosen,
+  // and Cancel / back return to Push products.
+  var FROM_PUSH = App.params && App.params.from === 'push-product' && App.params.fgId && D.fg(App.params.fgId);
+  if (FROM_PUSH) {
+    fgProduct = App.params.fgId;
+    App.$$('s-page > [slot="secondary-actions"], s-page > [slot="breadcrumb-actions"]').forEach(function (b) { b.setAttribute('href', '#push-product'); });
+    App.$('s-page > [slot="breadcrumb-actions"]').textContent = 'Push products';
+  }
+
+  // ---------- Suggestions (2026-11-18): the same SKU first; by name when no SKU matches (FASHIONGO items may have no SKU) ----------
+  var STOP = { the: 1, and: 1, with: 1, for: 1 };
+  function words(s) { return String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2 && !STOP[w]; }); }
+  function sameSku(sp, fp) { var s = sp.variants.map(function (v) { return String(v.sku || '').toLowerCase(); }); return fp.variants.filter(function (v) { return v.sku && s.indexOf(String(v.sku).toLowerCase()) >= 0; }).length; }
+  // Shared words in the names; ties go to the FASHIONGO name that is mostly made of shared words ("Oversized poplin shirt" 2/3 beats
+  // "Oversized Button Down Sweater Cardigan" 2/5 for "Poplin button-down shirt")
+  function nameScore(sp, fp) { var a = words(sp.title), b = words(fp.name); var n = a.filter(function (w) { return b.indexOf(w) >= 0; }).length; return n ? n + n / b.length : 0; }
+  // Product suggestion: any variant with the same SKU puts the product first; otherwise shared words in the item name
+  function productScore(sp, fp) { return sameSku(sp, fp) * 1000 + nameScore(sp, fp); }
+  // Variant suggestion: the same SKU first, then the same option names (color and size; one-color products only need the size)
+  function suggestVariant(sv, fp, taken) {
+    var free = fp.variants.filter(function (f) { return !taken[f.id]; });
+    // 2026-11-18: the same SKU wins over the option names (when both sides have a SKU)
+    var key = String(sv.sku || '').trim().toLowerCase();
+    var bySku = key && free.filter(function (f) { return String(f.sku || '').trim().toLowerCase() === key; })[0];
+    if (bySku) return { id: bySku.id };
+    var parts = String(sv.option).toLowerCase().split('/').map(function (x) { return x.trim(); });
+    var colors = {}; fp.variants.forEach(function (f) { colors[f.color] = 1; });
+    var oneColor = Object.keys(colors).length === 1;
+    var byName = free.filter(function (f) {
+      var c = parts.indexOf(String(f.color).toLowerCase()) >= 0 || oneColor, s = parts.indexOf(String(f.size).toLowerCase()) >= 0;
+      return c && s;
+    })[0];
+    return byName ? { id: byName.id } : null;
+  }
+  function fgLabel(f) { return f.color + ' / ' + f.size; }
+
+  // ---------- Step 1: Shopify product ----------
+  function sp() { return RM_PRODUCT && RM_PRODUCT.id === shopifyProduct ? RM_PRODUCT : D.shopifyProducts.filter(function (x) { return x.id === shopifyProduct; })[0]; }
+  function step1() {
+    var box = App.$('#mt-step1');
+    if (!shopifyProduct) {
+      box.innerHTML = '<s-paragraph color="subdued">Choose products already in your store. Select more than one to link them in bulk.</s-paragraph>' +
+        '<s-stack direction="inline"><s-button id="mt-pick" icon="product">Select Shopify products</s-button></s-stack>';
+      App.$('#mt-pick').addEventListener('click', pick);
+      return;
+    }
+    var p = sp();
+    box.innerHTML = '<s-stack direction="inline" gap="base" alignitems="center" justifycontent="space-between">' +
+      '<s-stack direction="inline" gap="small" alignitems="center"><s-thumbnail size="small" alt=""' + (p.image ? ' src="' + p.image + '"' : '') + '></s-thumbnail>' +
+      '<s-stack gap="none"><s-text type="strong">' + App.esc(p.title) + '</s-text><s-text color="subdued">' + p.variants.length + ' variants</s-text></s-stack></s-stack>' +
+      '<s-button variant="tertiary" id="mt-change">Change</s-button>' + '</s-stack>';
+    var c = App.$('#mt-change'); if (c) c.addEventListener('click', pick);
+  }
+  // ---------- Shopify product picker (photo, name, status, inventory, vendor) ----------
+  // Sample status / inventory per product (MOCKUP ASSUMPTION; real values come from the Admin API)
+  var SHOP_INFO = {
+    'gid://shopify/Product/7101': { status: 'Active', stock: 120 },
+    'gid://shopify/Product/7102': { status: 'Active', stock: 36 },
+    'gid://shopify/Product/7103': { status: 'Draft', stock: 18 },
+    'gid://shopify/Product/7104': { status: 'Active', stock: null }
+  };
+  var STATUS_TONE = { Active: 'success', Draft: 'info', Archived: 'neutral' };
+  var picked = [];
+  function drawPicker() {
+    var q = (App.$('#mt-picker-search').value || '').trim().toLowerCase();
+    var allMatched = App.scenario === 'no-shopify-products';   // every product in the store is already matched
+    var list = allMatched ? [] : D.shopifyProducts.filter(function (p) {
+      return !q || p.title.toLowerCase().indexOf(q) >= 0 || (p.vendor || '').toLowerCase().indexOf(q) >= 0 ||
+        p.variants.some(function (v) { return (v.sku || '').toLowerCase().indexOf(q) >= 0; });
+    });
+    var all = list.length && list.every(function (p) { return picked.indexOf(p.id) >= 0; });
+    // Change links: one product only, so no "Select all"
+    App.$('#mt-picker-list').innerHTML = list.length ? '<s-table><s-table-header-row>' +
+        '<s-table-header listslot="primary"><s-stack direction="inline" gap="base" alignitems="center">' + (REMATCH ? '' : '<s-checkbox id="mt-picker-all" label="Select all" labelaccessibilityvisibility="exclusive"' + (all ? ' checked' : '') + '></s-checkbox>') + 'Product</s-stack></s-table-header>' +
+        '<s-table-header>Status</s-table-header><s-table-header>Inventory</s-table-header><s-table-header>Vendor</s-table-header></s-table-header-row><s-table-body>' +
+      list.map(function (p) {
+        var info = SHOP_INFO[p.id] || { status: 'Active', stock: 0 }, on = picked.indexOf(p.id) >= 0;
+        var stock = info.stock == null ? '<s-text color="subdued">Inventory not tracked</s-text>' : info.stock + ' in stock' + (p.variants.length > 1 ? ' for ' + p.variants.length + ' variants' : '');
+        return '<s-table-row>' +
+          '<s-table-cell><s-stack direction="inline" gap="base" alignitems="center">' +
+            '<s-checkbox data-pick-product="' + p.id + '" label="Select ' + App.esc(p.title) + '" labelaccessibilityvisibility="exclusive"' + (on ? ' checked' : '') + '></s-checkbox>' +
+            '<s-thumbnail size="small" alt=""' + (p.image ? ' src="' + p.image + '"' : '') + '></s-thumbnail>' +
+            '<s-text type="strong">' + App.esc(p.title) + '</s-text></s-stack></s-table-cell>' +
+          '<s-table-cell><s-badge tone="' + (STATUS_TONE[info.status] || 'neutral') + '">' + info.status + '</s-badge></s-table-cell>' +
+          '<s-table-cell>' + stock + '</s-table-cell>' +
+          '<s-table-cell>' + App.esc(p.vendor || '') + '</s-table-cell></s-table-row>';
+      }).join('') + '</s-table-body></s-table>'
+      : allMatched
+        ? '<s-box padding="large-200"><s-stack gap="small-300" alignitems="center"><s-icon type="check-circle" tone="success"></s-icon>' +
+          '<s-text type="strong">All your products are linked</s-text>' +
+          '<s-text color="subdued">Products you add to Shopify later will show up here.</s-text></s-stack></s-box>'
+        : '<s-box padding="base"><s-text color="subdued">No products match “' + App.esc(q) + '”.</s-text></s-box>';
+    var b = App.$('#mt-picker-select');
+    b.toggleAttribute('disabled', !picked.length);
+    b.textContent = picked.length > 1 ? 'Select ' + picked.length + ' products' : 'Select';
+  }
+  function pick() {
+    picked = shopifyProduct ? [shopifyProduct] : [];
+    App.$('#mt-picker').setAttribute('heading', REMATCH ? 'Select a Shopify product' : 'Select Shopify products');
+    App.$('#mt-picker-search').value = '';
+    drawPicker();
+    App.$('#mt-picker').showOverlay();
+  }
+  App.$('#mt-picker').addEventListener('change', function (e) {
+    var c = e.target.closest && e.target.closest('[data-pick-product],#mt-picker-all');
+    if (!c) return;
+    if (c.id === 'mt-picker-all') {
+      var ids = D.shopifyProducts.map(function (p) { return p.id; });
+      picked = c.checked ? ids : [];
+    } else {
+      var id = c.getAttribute('data-pick-product');
+      // Change links: checking a product replaces the previous pick (one Shopify product per FASHIONGO item)
+      picked = c.checked ? (REMATCH ? [id] : picked.concat(picked.indexOf(id) >= 0 ? [] : [id])) : picked.filter(function (x) { return x !== id; });
+    }
+    drawPicker();
+  });
+  App.$('#mt-picker-search').addEventListener('input', drawPicker);
+  App.$('#mt-picker-select').addEventListener('click', function () {
+    App.$('#mt-picker').hideOverlay();
+    // 2+ products: bulk editor
+    if (picked.length > 1) { App.go('match-bulk', { ids: picked.slice(), source: 'picker', from: FROM_PUSH ? 'push-product' : '' }); return; }
+    shopifyProduct = picked[0]; if (!FROM_PUSH && !REMATCH) fgProduct = null; fgChanging = false; links = null; render();
+  });
+
+  // ---------- Step 2: FASHIONGO product ----------
+  function candidates() {
+    var p = sp();
+    // order history first; favorites are included too (open issue in PRD)
+    var list = D.fgProducts.filter(function (f) { return f.variants.length; }).map(function (f) { return { p: f, score: productScore(p, f) }; })
+      .sort(function (a, b) { return b.score - a.score || (b.p.lastOrder ? 1 : 0) - (a.p.lastOrder ? 1 : 0); });
+    if (App.scenario === 'no-suggestions') list.forEach(function (c) { c.score = 0; });
+    if (FROM_PUSH) { list = list.filter(function (c) { return c.p.id !== fgProduct; }); list.unshift({ p: D.fg(fgProduct), score: 0 }); }
+    return list;
+  }
+  // 2026-11-18: before searching, only the suggested product is listed (there is no clear order for the rest);
+  // with no suggestion, the buyer searches. Searching lists every match, the suggested one keeps its badge.
+  // Step 2 (2026-11-17): search, then the list. The suggested product is simply first in the list with a "Suggested"
+  // badge next to its name and the same Select button as the others (a separate highlighted box felt too strong).
+  // Once a product is chosen the step folds into one line with "Change", like step 1.
+  var fgChanging = false;
+  function optionSummary(f) {
+    var c = {}, z = {}; f.variants.forEach(function (v) { c[v.color] = 1; z[v.size] = 1; });
+    var nc = Object.keys(c).length, nz = Object.keys(z).length;
+    return nc + (nc === 1 ? ' color' : ' colors') + ' · ' + nz + (nz === 1 ? ' size' : ' sizes');
+  }
+  // Last ordered date only; favorites show nothing extra (2026-11-17: "In favorites" removed)
+  function sourceText(f) { return f.lastOrder ? ' · Last ordered ' + D.date(f.lastOrder) : ''; }
+  // 2026-12-08 (Terry): link rules. A Shopify product links to ONE FASHIONGO product, but a FASHIONGO product can link to
+  // SEVERAL Shopify products (variants 1-2 to Shopify A, 3-4 to Shopify B). Each FASHIONGO variant links to one Shopify variant only.
+  // - Every variant already linked elsewhere: "Already linked" + "Linked to <product>" (+N when split across products), Select disabled.
+  // - Some variants still free: selectable, "N of M variants linked"; in step 3 the taken variants are greyed out (replaces 2026-12-02 1:1 rule).
+  // Samples: fashiongo-already-linked = Oversized poplin shirt fully linked (White to Poplin shirt – White, Blue stripe to Striped poplin shirt);
+  // fashiongo-partly-linked (and the start flow) = only White is linked (to Poplin shirt – White).
+  function takenVariants(f) {   // { FASHIONGO variant id: Shopify product title } for links to OTHER Shopify products
+    var t = {};
+    if (REMATCH && f.id === RM_FG) return t;
+    // Start flow too (default, shopify-selected): the suggested Oversized poplin shirt is partly linked, so the normal flow shows it
+    var PARTLY = App.scenario === 'fashiongo-partly-linked' || App.scenario === 'default' || App.scenario === 'shopify-selected';
+    if (f.id === 'fg-1006' && (App.scenario === 'fashiongo-already-linked' || PARTLY)) {
+      f.variants.forEach(function (v) {
+        if (v.color === 'White') t[v.id] = 'Poplin shirt – White';
+        else if (App.scenario === 'fashiongo-already-linked') t[v.id] = 'Striped poplin shirt';
+      });
+      return t;
+    }
+    var s = D.synced.filter(function (x) { return x.fgId === f.id; })[0];
+    if (s) f.variants.forEach(function (v) { t[v.id] = s.title; });
+    return t;
+  }
+  function linkInfo(f) {
+    var t = takenVariants(f), ids = Object.keys(t), titles = [];
+    ids.forEach(function (id) { if (titles.indexOf(t[id]) < 0) titles.push(t[id]); });
+    return { count: ids.length, total: f.variants.length, full: ids.length > 0 && ids.length >= f.variants.length, titles: titles };
+  }
+  function productLine(f, suggested, info) {
+    var full = info && info.full, part = info && info.count && !info.full;
+    return '<s-stack direction="inline" gap="base" alignitems="center"><s-thumbnail size="small" alt="" src="' + f.image + '"></s-thumbnail>' +
+      '<s-stack gap="none"><s-stack direction="inline" gap="small-300" alignitems="center"><s-text type="strong">' + App.esc(f.name) + '</s-text>' +
+        (full ? '<s-badge>Already linked</s-badge>' : '') +
+        (part ? '<s-clickable interestfor="mt-part-tip-' + f.id + '" accessibilitylabel="' + info.count + ' of ' + info.total + ' variants linked"><s-badge>' + info.count + ' of ' + info.total + ' variants linked</s-badge></s-clickable>' +
+          '<s-tooltip id="mt-part-tip-' + f.id + '">' + info.count + ' variant' + (info.count === 1 ? ' is' : 's are') + ' already linked to other products</s-tooltip>' : '') +
+        // 2026-12-08: grey badge; hover shows the tooltip. MOCKUP ASSUMPTION: s-badge takes no interestfor, so it sits in s-clickable.
+        (!full && suggested ? '<s-badge tone="info">Suggested</s-badge>' : '') + '</s-stack>' +   // Suggested goes last (rightmost)
+      (full ? '<s-text color="subdued">Linked to ' + App.esc(info.titles[0]) + (info.titles.length > 1 ? ' +' + (info.titles.length - 1) : '') + '</s-text>' : '') +
+      '<s-text color="subdued">' + App.esc(f.vendor) + ' · Style ' + App.esc(f.style) + '</s-text>' +
+      '<s-text color="subdued">' + optionSummary(f) + sourceText(f) + '</s-text></s-stack></s-stack>';
+  }
+  function step2() {
+    var box = App.$('#mt-step2');
+    if (!shopifyProduct) {
+      var pre = FROM_PUSH && D.fg(fgProduct);
+      box.innerHTML = pre ? productLine(pre) : '<s-text color="subdued">Select a Shopify product first.</s-text>';
+      return;
+    }
+    var p = sp();
+    // Chosen: one line + Change (Change links: the FASHIONGO product is fixed, no Change)
+    if (fgProduct && !fgChanging) {
+      box.innerHTML = '<s-stack direction="inline" gap="base" alignitems="center" justifycontent="space-between">' + productLine(D.fg(fgProduct), false, linkInfo(D.fg(fgProduct))) +
+        (REMATCH ? '' : '<s-button variant="tertiary" id="mt-fg-change">Change</s-button>') + '</s-stack>';
+      var ch = App.$('#mt-fg-change'); if (ch) ch.addEventListener('click', function () { fgChanging = true; step2(); });
+      return;
+    }
+    if (App.scenario === 'no-fashiongo-products') {
+      box.innerHTML = '<s-box padding="base"><s-stack gap="small-300" alignitems="center"><s-icon type="bag"></s-icon>' +
+        '<s-text type="strong">No FASHIONGO products yet</s-text>' +
+        '<s-text color="subdued">Products you buy or save on FASHIONGO can be linked here.</s-text>' +
+        '<s-box paddingblockstart="small-200"><s-button href="https://www.fashiongo.net" target="_blank" icon="external">Shop on FASHIONGO</s-button></s-box></s-stack></s-box>';
+      return;
+    }
+    var list = candidates(), top = list[0] && list[0].score > 0 ? list[0].p : null;
+    var q = ((App.$('#mt-search') ? App.$('#mt-search').value : (App.scenario === 'fashiongo-already-linked' || App.scenario === 'fashiongo-partly-linked') ? 'poplin' : '') || '').trim().toLowerCase();
+    var others = !q ? (top ? [{ p: top }] : []) : list.filter(function (c) {
+      return c.p.name.toLowerCase().indexOf(q) >= 0 || c.p.style.toLowerCase().indexOf(q) >= 0 || c.p.vendor.toLowerCase().indexOf(q) >= 0;
+    });
+    box.innerHTML = '<s-search-field id="mt-search" label="Search FASHIONGO products" labelaccessibilityvisibility="exclusive" placeholder="Search your FASHIONGO orders and favorites by name, vendor or style" value="' + App.esc(q) + '"></s-search-field>' +
+      (others.length ? '<s-stack gap="small">' + others.slice(0, 5).map(function (c, i) {
+        return (i ? '<s-divider></s-divider>' : '') +
+          '<s-stack direction="inline" gap="base" alignitems="center" justifycontent="space-between">' + productLine(c.p, top && c.p.id === top.id, linkInfo(c.p)) +
+          '<s-button data-use="' + c.p.id + '"' + (linkInfo(c.p).full ? ' disabled' : '') + '>Select</s-button></s-stack>';
+      }).join('') + '</s-stack>'
+      : q ? '<s-text color="subdued">No FASHIONGO products match “' + App.esc(q) + '”.</s-text>'
+      : '<s-box padding="base"><s-stack gap="small-300" alignitems="center"><s-icon type="search"></s-icon>' +
+        '<s-text type="strong">No suggested product</s-text>' +
+        '<s-text color="subdued">Search your FASHIONGO orders and favorites to find it.</s-text></s-stack></s-box>');
+    var search = App.$('#mt-search');
+    search.addEventListener('input', function () {
+      clearTimeout(search._t);
+      search._t = setTimeout(function () { step2(); var s2 = App.$('#mt-search'); if (s2 && s2.focus) s2.focus(); }, 250);
+    });
+    if (fgChanging && fgProduct) {
+      box.insertAdjacentHTML('beforeend', '<s-stack direction="inline" justifycontent="end"><s-button variant="tertiary" id="mt-fg-keep">Keep ' + App.esc(D.fg(fgProduct).name) + '</s-button></s-stack>');
+      App.$('#mt-fg-keep').addEventListener('click', function () { fgChanging = false; step2(); });
+    }
+  }
+  App.$('#mt-step2').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-use]');
+    if (!b) return;
+    fgProduct = b.getAttribute('data-use'); fgChanging = false; links = null; LOADING_VARS = false;
+    step2(); step3();
+  });
+
+  // ---------- Step 3: link variants ----------
+  // links[i] = { id: FASHIONGO variant id or '', state: 'suggested' | 'linked' | 'current' | '' , why, was }
+  var links = null;
+  function initLinks() {
+    var p = sp(), f = D.fg(fgProduct), taken = Object.assign({}, takenVariants(f));   // variants linked elsewhere can't be suggested
+    links = p.variants.map(function (v, i) {
+      if (REMATCH && shopifyProduct === RM_SP) {   // current links. Opened from Manage products: each variant is linked to its own FASHIONGO variant.
+        // (Old "rematch" scenario: linked to the next variant, to show a change.)
+        var cur = RM_PRODUCT ? f.variants[i] : f.variants[(i + 1) % f.variants.length];
+        return { id: i < f.variants.length ? cur.id : '', state: i < f.variants.length ? 'current' : '', was: i < f.variants.length ? cur.id : '' };
+      }
+      if (App.scenario === 'no-suggestions') return { id: '', state: '' };
+      var s = suggestVariant(v, f, taken);
+      if (!s) return { id: '', state: '' };
+      taken[s.id] = 1;
+      return { id: s.id, state: App.scenario === 'all-linked' || App.scenario === 'duplicate-variant' || App.scenario === 'save-failed' ? 'linked' : 'suggested' };
+    });
+    // duplicate-variant (2026-11-18): all linked, but "Blue stripe / L" is also set to the first FASHIONGO variant (White / S),
+    // so the "Duplicated" badges and the red banner show and saving is blocked. (The rematch scenario was removed from the panel.)
+    if (App.scenario === 'duplicate-variant') {
+      var bi = p.variants.map(function (v) { return v.option; }).indexOf('Blue stripe / L');
+      if (bi >= 0) links[bi] = { id: f.variants[0].id, state: 'linked' };
+    }
+  }
+  function duplicates() {
+    var seen = {}, dup = {};
+    links.forEach(function (l) { if (l.id && l.state !== 'suggested') { if (seen[l.id]) dup[l.id] = 1; seen[l.id] = 1; } });
+    return dup;
+  }
+  // 2026-12-02 (Figma Dec 2): loading-variants — a FASHIONGO product is chosen and its variants and SKU suggestions are loading.
+  // Grey placeholders in step 3; "Link N variants" stays disabled. Picking another product ends it (sample only).
+  var LOADING_VARS = App.scenario === 'loading-variants';
+  function bar(w, h) { return '<s-box background="subdued" borderradius="base" blocksize="' + (h || 12) + 'px" inlinesize="' + w + '"></s-box>'; }
+  function step3() {
+    var box = App.$('#mt-step3'), btn = App.$('#mt-confirm');
+    if (LOADING_VARS && shopifyProduct && fgProduct) {
+      box.innerHTML = '<s-box padding="base"><s-stack gap="base">' + bar('40%', 14) + bar('60%') +
+        [0, 1, 2, 3, 4].map(function () { return '<s-grid gridtemplatecolumns="1fr 1fr 120px" gap="base" alignitems="center">' + bar('70%') + bar('85%', 28) + bar('60%') + '</s-grid>'; }).join('') +
+        '</s-stack></s-box>';
+      btn.setAttribute('disabled', ''); btn.textContent = 'Link 0 variants'; return;
+    }
+    if (!shopifyProduct || !fgProduct) {
+      box.innerHTML = '<s-box padding="base"><s-text color="subdued">Link each Shopify variant to a FASHIONGO variant.</s-text></s-box>';
+      btn.setAttribute('disabled', ''); btn.textContent = 'Link variants'; return;
+    }
+    if (!links) initLinks();
+    var p = sp(), f = D.fg(fgProduct), dup = duplicates(), elsewhere = takenVariants(f);
+    var linked = links.filter(function (l) { return l.id && l.state !== 'suggested'; }).length;
+    var pending = links.filter(function (l) { return l.state === 'suggested'; }).length;
+    var rows = p.variants.map(function (v, i) {
+      var l = links[i];
+      var opts = '<s-option value=""' + (l.id ? '' : ' selected') + '>Not linked yet</s-option>' + f.variants.map(function (x) {
+        return '<s-option value="' + x.id + '"' + (x.id === l.id ? ' selected' : '') + (elsewhere[x.id] ? ' disabled' : '') + '>' + App.esc(fgLabel(x)) + (x.sku ? ' · ' + x.sku : '') +
+          (elsewhere[x.id] ? ' · Linked to ' + App.esc(elsewhere[x.id]) : '') + '</s-option>';   // 2026-12-08: linked to another Shopify product
+      }).join('');
+      var act;
+      if (l.state === 'suggested') {
+        act = '<s-stack direction="inline" gap="small-300" alignitems="center" justifycontent="end" inlinesize="100%">' +
+          '<s-badge tone="info">Suggested</s-badge>' +
+          '<s-button variant="tertiary" icon="x-circle" data-dismiss="' + i + '" accessibilitylabel="Dismiss suggestion for ' + App.esc(v.option) + '"></s-button>' +
+          '<s-button variant="tertiary" icon="check-circle" data-accept="' + i + '" accessibilitylabel="Accept suggestion for ' + App.esc(v.option) + '"></s-button></s-stack>';
+      } else if (l.id) {
+        act = '<s-stack direction="inline" gap="small-300" alignitems="center" justifycontent="end" inlinesize="100%">' +
+          (dup[l.id] ? '<s-badge tone="critical">Duplicated</s-badge>' : '<s-badge tone="success" icon="link">Linked</s-badge>') +
+          '<s-button variant="tertiary" data-unlink="' + i + '" accessibilitylabel="Unlink ' + App.esc(v.option) + '">Unlink</s-button></s-stack>';
+      } else {
+        act = '<s-stack direction="inline" justifycontent="end" inlinesize="100%"><s-text color="subdued">Not linked</s-text></s-stack>';
+      }
+      var was = REMATCH && l.was && l.was !== l.id ? '<s-text color="subdued" fontsize="small">Was: ' + App.esc(fgLabel(f.variants.filter(function (x) { return x.id === l.was; })[0])) + '</s-text>' : '';
+      return '<s-table-row>' +
+        '<s-table-cell><s-stack gap="none"><s-text>' + App.esc(v.option) + '</s-text><s-text color="subdued" fontsize="small">' + (v.sku || 'No SKU') + '</s-text></s-stack></s-table-cell>' +
+        '<s-table-cell><s-stack gap="small-500"><s-select data-pick="' + i + '" label="FASHIONGO variant for ' + App.esc(v.option) + '" labelaccessibilityvisibility="exclusive">' + opts + '</s-select>' + was + '</s-stack></s-table-cell>' +
+        '<s-table-cell>' + act + '</s-table-cell></s-table-row>';
+    }).join('');
+    var summary = linked + ' of ' + p.variants.length + ' variants linked' + (pending ? ' · ' + pending + ' suggestion' + (pending === 1 ? '' : 's') + ' to review' : '');
+    box.innerHTML = '<s-box padding="base"><s-stack direction="inline" gap="base" alignitems="center" justifycontent="space-between">' +
+        '<s-stack gap="none"><s-stack direction="inline" gap="small-300" alignitems="center"><s-text type="strong">' + summary + '</s-text>' +
+        '<s-icon type="question-circle" tone="subdued" size="small" interestfor="mt-sync-tip"></s-icon></s-stack>' +
+        '</s-stack>' +   // 2026-12-08: the "linked to other products" note moved to a tooltip on step 2's grey badge
+        (pending ? '<s-button id="mt-accept-all" icon="check">Accept all suggestions</s-button>' : '') + '</s-stack></s-box>' +
+      (Object.keys(dup).length ? '<s-box paddinginline="base" paddingblockend="base"><s-banner tone="critical">A FASHIONGO variant can only be linked once. Change one of the duplicates.</s-banner></s-box>' : '') +
+      '<s-box paddinginline="small" paddingblockend="small"><s-table><s-table-header-row><s-table-header listslot="primary">Shopify variant</s-table-header><s-table-header>FASHIONGO variant</s-table-header><s-table-header></s-table-header></s-table-header-row>' +
+      '<s-table-body>' + rows + '</s-table-body></s-table></s-box>';
+    // A new Shopify product in Change links replaces every current link; otherwise only the changed rows count
+    var spSwitched = REMATCH && shopifyProduct !== RM_SP;
+    var oldSp = RM_PRODUCT || D.shopifyProducts.filter(function (x) { return x.id === RM_SP; })[0];
+    var changed = !REMATCH ? 0 : spSwitched ? Math.min(oldSp.variants.length, f.variants.length) : links.filter(function (l) { return l.was && l.was !== l.id; }).length;
+    btn.textContent = REMATCH ? 'Save changes' : 'Link ' + linked + ' variant' + (linked === 1 ? '' : 's');
+    btn.toggleAttribute('disabled', (REMATCH ? !changed || (spSwitched && !linked) : !linked) || Object.keys(dup).length > 0);
+    App.$('#mt-replace-text').textContent = changed + ' existing link' + (changed === 1 ? '' : 's') + ' will be replaced.';
+  }
+
+  function render() { step1(); step2(); step3(); }
+
+  // Row actions (listen on the page; it's new on every render)
+  App.$('s-page').addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-accept],[data-dismiss],[data-unlink],#mt-accept-all');
+    if (!t || !links) return;
+    if (t.id === 'mt-accept-all') links.forEach(function (l) { if (l.state === 'suggested') l.state = 'linked'; });
+    else if (t.hasAttribute('data-accept')) links[+t.getAttribute('data-accept')].state = 'linked';
+    else if (t.hasAttribute('data-dismiss')) links[+t.getAttribute('data-dismiss')] = { id: '', state: '' };
+    else if (t.hasAttribute('data-unlink')) { var u = links[+t.getAttribute('data-unlink')]; u.id = ''; u.state = ''; }
+    step3();
+  });
+  App.$('s-page').addEventListener('change', function (e) {
+    var s = e.target.closest && e.target.closest('[data-pick]');
+    if (!s) return;
+    var l = links[+s.getAttribute('data-pick')];
+    l.id = s.value; l.state = s.value ? 'linked' : '';
+    step3();
+  });
+
+  // Change links (from Manage products) reuses this screen: the Link screen's save-failed scenario must not show there
+  if (App.scenario === 'save-failed' && !RM_PRODUCT) App.$('#mt-error').setAttribute('display', 'auto');   // the first save failed; the next one works
+  App.$('#mt-confirm').addEventListener('click', function () {
+    App.$('#mt-error').setAttribute('display', 'none');
+    if (REMATCH) { App.$('#mt-replace-modal').showOverlay(); return; }
+    shopify.toast.show(App.$('#mt-confirm').textContent.replace('Link', 'Linked'));
+    App.go(FROM_PUSH ? 'push-product' : 'my-products');
+  });
+  App.$('#mt-replace-confirm').addEventListener('click', function () {
+    App.$('#mt-replace-modal').hideOverlay();
+    shopify.toast.show('Links updated');
+    App.go('my-products');
+  });
+
+  if (App.scenario === 'shopify-selected' || App.scenario === 'no-fashiongo-products' || App.scenario === 'fashiongo-already-linked' || App.scenario === 'fashiongo-partly-linked') shopifyProduct = D.shopifyProducts[0].id;
+  if (['review', 'all-linked', 'duplicate-variant', 'no-suggestions', 'loading-variants', 'save-failed'].indexOf(App.scenario) >= 0 || REMATCH) { shopifyProduct = D.shopifyProducts[0].id; fgProduct = 'fg-1006'; }
+  if (RM_PRODUCT) { shopifyProduct = RM_PRODUCT.id; fgProduct = RM.fgId; links = null; }
+  if (REMATCH) App.$('s-page').setAttribute('heading', 'Change links');
+  var RM_FG = fgProduct;   // Change links: the FASHIONGO product (fixed)
+  var RM_SP = shopifyProduct;   // Change links: the Shopify product it is linked to now
+  render();
+  // no-shopify-products: open the picker right away to show its empty state
+  if (App.scenario === 'no-shopify-products' && !RM_PRODUCT) setTimeout(function () { if (App.$('#mt-picker')) pick(); }, 300);   // skip if the screen changed meanwhile
+</script>
