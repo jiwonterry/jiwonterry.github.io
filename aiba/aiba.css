@@ -1,0 +1,14 @@
+/* AIBA (AI Buying Agent) layer — only AIBA elements live here. The base page (index.html) stays as captured.
+   Every selector is scoped under .aiba so nothing leaks into base screens.
+   Point color: teal, matched to the base badges / active tabs (--teal:#3cb0b4, darker #1c9aa0). */
+:root{--aiba:#1c9aa0;--aiba-2:#3cb0b4;--aiba-tint:#e6f4f3;--aiba-ink:#0f5f63}
+
+/* Viewer dark theme: the live FASHIONGO site is light-only, but the artifact viewer can set color-scheme: dark,
+   which turns base form controls without their own background (the search box) dark grey with dark text.
+   Keep the page light without touching the base markup. */
+:root{color-scheme:light !important}
+
+/* Base bug fix (kept out of the base markup): the base rule ".search input{width:100%;height:40px;padding…}"
+   also hits the "Search in style number only" checkbox in the search dropdown and blows it up.
+   Return the checkbox to a normal 14px box, as on the live site. */
+.search .sdrop label input[type=checkbox]{flex:none;width:14px;height:14px;margin:0;padding:0;border:0;border-radius:0}

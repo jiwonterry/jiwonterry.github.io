@@ -1,0 +1,26 @@
+/* 케이스 스터디의 밝은 색. 테마 CSS 다음에 불러온다. 색은 build.py가 index.md의 tone에 맞춰 <body>에 넣는다
+   --g 바탕, --g2 --g3 한 단계씩 진한 바탕, --e 선, --m 주인공 색, --d 제목, --k 글자, --s 보조 글자, --p 짝꿍 색, --h --ph 두 색의 색조 */
+body.project { --ground: var(--g); --paper: var(--bg); --ink: var(--k); --soft: var(--s); --line: var(--g3); --go: var(--m); --kraft: var(--p); }
+.project .top, .hero { color: var(--k); }
+.hero h1, .chapter > h2, .decision header h3 { color: var(--d); }
+.facts div { border-top: 1px solid var(--e); } .facts dt { opacity: 1; color: var(--s); }
+.todo { background: #ffefb0; color: #4a3a06; border-radius: 10px; }
+.hero .todo { background: #fff; color: var(--k); }
+.ref, .body a { color: var(--d); }
+.shot img { border: 1px solid var(--g2); border-radius: 14px !important; } .gallery .shot img { background: var(--g); }
+.u-card { box-shadow: none; }
+.map-toggle { color: var(--k); background: #fff; border: 1px solid var(--e); border-radius: 99px; } .map-toggle:hover { color: var(--k); border-color: var(--k); } .map-toggle:focus-visible { outline-color: var(--k); }
+/* 상단 카드: 쉬는 카드는 바탕이 비치고, 지금 장면의 카드만 하얗다 */
+.project .hero-card .u-card, .project .stop-card .u-card, .project .rack-card .u-card, .project .room-card .u-card { background: color-mix(in srgb, #fff 58%, var(--g)); border: 1.5px solid transparent; border-radius: 20px; transition: background 1.4s, transform 1.4s cubic-bezier(.3, .1, .2, 1); }
+.project .hero-card.now .u-card, .project .stop-card.now .u-card, .project .rack-card.now .u-card, .project .room-card.now .u-card { background: #fff; border-color: var(--m); }
+/* 의사결정 */
+.c-decisions { color: var(--k); }
+.decision .meta span { border: 1px solid var(--e); border-radius: 99px; background: #fff; } .decision .tags { opacity: 1; color: var(--s); }
+.decision figcaption { color: var(--s); } .decision .shot img { border: 0; }
+.decision .num { color: var(--s); font-weight: 500; } .project .decision.passed .num { color: var(--k); background-color: var(--m); }
+.trail li::before { border: 1.5px solid var(--e); background: var(--g); } .trail li:not(:last-child)::after { border-left-color: var(--e); }
+.trail li.on::before { background: var(--m); border-color: var(--m); box-shadow: 0 0 0 4px color-mix(in srgb, var(--m) 28%, transparent); }
+.trail .when, .trail em, .trail p { opacity: 1; color: var(--s); }
+.part.choice { background-color: #fff; } .part.choice p { color: var(--k); }
+.rails a.lit { color: var(--s); } .rails a.lit:hover, .rails a.lit[aria-current] { color: var(--k); }
+@media (max-width: 960px) { .rail.on-ground { border-color: var(--g3); } }

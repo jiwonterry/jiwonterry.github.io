@@ -1,0 +1,53 @@
+/* 눌러 보는 플로우. 실제 목업을 작은 창에 띄우고, 누를 자리만 표시한다 */
+.flow { margin-top: 32px; --f-line: var(--g3, #cfd6db); --f-key: var(--d, #14171c); }
+.flow-stage { position: relative; overflow: hidden; background: #fff; border-radius: 14px 14px 0 0; aspect-ratio: var(--w) / var(--h); max-height: 82vh; }
+.flow-cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; transition: transform .75s cubic-bezier(.3, .05, .15, 1); }
+.flow-cam iframe { display: block; border: 0; width: 100%; height: 100%; background: #fff; }
+.flow-spot { position: absolute; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; box-shadow: 0 0 0 2.5px var(--f-key), 0 0 0 7px color-mix(in srgb, var(--f-key) 22%, transparent); }
+.flow-spot::after { content: ""; position: absolute; inset: -2px; border-radius: 12px; border: 2px solid var(--f-key); animation: flow-wave 2.4s ease-out infinite; pointer-events: none; }
+.flow-spot:hover { background: color-mix(in srgb, var(--f-key) 9%, transparent); }
+.flow-spot:focus-visible { outline: 3px solid var(--f-key); outline-offset: 5px; }
+.flow-spot.look { cursor: default; pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--f-key) 55%, transparent); } .flow-spot.look::after { display: none; }
+@keyframes flow-wave { 0% { transform: scale(1); opacity: .7; } 60%, 100% { transform: scale(1.12, 1.25); opacity: 0; } }
+.flow-shield { position: absolute; inset: 0; cursor: default; }
+.flow-hand { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -2px 0 0 -4px; pointer-events: none; opacity: 0; transition: transform .7s cubic-bezier(.3, .05, .15, 1), opacity .3s; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .35)); }
+.flow.playing .flow-hand { opacity: 1; } .flow-hand.down svg { transform: scale(.82); } .flow-hand svg { display: block; transition: transform .14s; transform-origin: 20% 10%; }
+.flow-cover { position: absolute; inset: 0; display: grid; place-items: center; background: #fff; color: #565d66; font-size: 15px; transition: opacity .35s; } .flow-cover[hidden] { display: none; }
+.flow-cover::before { content: ""; position: absolute; inset: 0; background: var(--p, none) 0 0 / cover; }
+/* 첫 화면 그림을 먼저 보이고, 오래 걸릴 때만 안내를 띄운다 */
+.flow-cover p { position: relative; margin: 0; padding: 12px 18px; border-radius: 12px; background: rgb(255 255 255 / .94); opacity: 0; animation: flow-late .3s 1.2s forwards; } @keyframes flow-late { to { opacity: 1; } }
+.flow-cover i { width: 180px; height: 3px; border-radius: 9px; background: linear-gradient(90deg, var(--f-line) 0 40%, var(--f-key) 50%, var(--f-line) 60%) 0 / 300% 100%; animation: flow-load 1.6s linear infinite; margin: 12px auto 0; display: block; }
+@keyframes flow-load { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.flow-bar { background: #fff; border-top: 1px solid var(--f-line); border-radius: 0 0 14px 14px; padding: 18px 20px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; align-items: start; color: var(--k, #14171c); }
+.flow-say { min-height: 3.4em; font-size: 17px; line-height: 1.7; } .flow-say b { font-weight: 600; } .flow-say code { font-size: .92em; }
+.flow-say span { display: block; font-size: 14px; color: var(--s, #535a64); }
+.flow-say .more { font-style: normal; }
+.flow-ctl { display: flex; gap: 8px; align-items: center; }
+.flow-ctl button { font: 500 15px/1 var(--sans); min-height: 40px; padding: 0 15px; border-radius: 99px; border: 1px solid var(--e, #b8c0c6); background: #fff; color: inherit; cursor: pointer; white-space: nowrap; }
+.flow-ctl button:hover { border-color: currentColor; } .flow-ctl button:disabled { opacity: .4; cursor: default; border-color: var(--e); }
+.flow-ctl .main { background: var(--f-key); border-color: var(--f-key); color: #fff; }
+.flow-dots { grid-column: 1 / -1; display: flex; gap: 5px; } .flow-dots i { flex: 1; height: 4px; border-radius: 9px; background: var(--g, #dfe5e8); } .flow-dots i.on { background: var(--f-key); }
+.flow.free .flow-shield, .flow.free .flow-spot { display: none; }
+.flow noscript ol { background: #fff; border-radius: 14px; padding: 20px 20px 20px 40px; list-style: decimal; }
+.brief { border-top: 1px solid var(--f-line, var(--g3)); max-width: none !important; } .brief li { padding: 22px 0 !important; border-bottom: 1px solid var(--g3); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 6px 40px; margin: 0 !important; scroll-margin-top: 90px; }
+.brief li::before { display: none; } .brief h3 { font-size: 19px; line-height: 1.5; } .brief p { max-width: 38em; } .brief .st { display: inline-block; font-size: 13px; font-weight: 400; letter-spacing: 0; border: 1px solid var(--e); border-radius: 99px; padding: 1px 9px; margin-left: 8px; white-space: nowrap; } .brief .st::before { display: none; }
+.decision .lead { margin-top: 16px; font-size: 20px; line-height: 1.65; max-width: 36em; color: var(--k); }
+/* 모바일 목업: 휴대폰 모양으로 보이고, 설명은 오른쪽 패널에 따로 둔다 */
+.flow-count { display: none; }
+@media (min-width: 761px) {
+  .flow.tall { display: grid; grid-template-columns: auto minmax(0, 30em); justify-content: center; align-items: center; gap: clamp(36px, 5vw, 80px); padding: 12px; }
+  .flow.tall .flow-stage { height: min(828px, 84vh); max-height: none; border-radius: 38px; box-shadow: 0 0 0 2px #3a3d42, 0 0 0 12px #15171a, 0 24px 48px -12px rgb(0 0 0 / .28); }
+  .flow.tall .flow-bar { border: 0; border-radius: 18px; padding: clamp(24px, 2.6vw, 36px); display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
+  .flow.tall .flow-count { display: block; font-size: 14px; color: var(--s, #535a64); margin: 0; }
+  .flow.tall .flow-say { font-size: 19px; line-height: 1.6; min-height: 8em; } .flow.tall .flow-say span { font-size: 15px; margin-top: 8px; }
+  .flow.tall .flow-dots { order: 1; } .flow.tall .flow-ctl { order: 2; flex-wrap: wrap; }
+}
+@media (min-width: 761px) and (max-width: 1100px) { .flow.tall .flow-bar { padding: 22px; } .flow.tall .flow-ctl { gap: 6px; } .flow.tall .flow-ctl button { padding: 0 12px; } }
+@media (max-width: 760px) {
+  .flow-cover::before { background: none; } /* 좁은 화면은 크게 당겨 보여서 그림과 맞지 않는다 */
+  .flow { margin-inline: -8px; } .flow-stage { touch-action: pan-y; aspect-ratio: auto; height: min(118vw, 56vh); max-height: none; }
+  .flow-bar { grid-template-columns: minmax(0, 1fr); padding: 16px; } .flow-say { font-size: 16px; line-height: 1.55; min-height: 9.2em; } .flow-ctl button { flex: 1; padding: 0 8px; }
+  .brief li { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .flow-cam, .flow-hand { transition: none; } .flow-spot::after, .flow-cover i { animation: none; } }
+@media print { .flow { display: none; } }

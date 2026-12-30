@@ -1,0 +1,30 @@
+/* 책과 교정지 테마 */
+.book-map { grid-column: 1 / -1; position: relative; height: 560px; margin: clamp(28px, 4vw, 56px) calc(-1 * var(--pad)) 0; overflow: hidden; }
+.book-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.book-map .stock { display: none; }
+.book { position: absolute; perspective: 2400px; } .book img { display: block; width: 100%; height: 100%; object-fit: cover; background: #f4f1ee; }
+.book .sheet { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; background: #f4f1ee; } .book .l { left: 0; border-radius: 3px 0 0 3px; } .book .r { right: 0; border-radius: 0 3px 3px 0; }
+.book .sheet::after, .leaf span::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.book .l::after, .leaf .bk::after { background: linear-gradient(270deg, rgb(40 30 34 / .28), transparent 13%), rgb(40 30 34 / var(--cast, 0)); } .book .r::after, .leaf .ft::after { background: linear-gradient(90deg, rgb(40 30 34 / .28), transparent 13%), rgb(40 30 34 / var(--cast, 0)); }
+.book::before { content: ""; position: absolute; inset: 3px -4px -5px; border-radius: 3px; background: var(--g3); box-shadow: 0 26px 50px color-mix(in srgb, var(--m) 45%, transparent); }
+.leaf { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; } .leaf[hidden] { display: none; }
+.leaf span { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: #f4f1ee; } .leaf .bk { transform: rotateY(180deg); } .leaf span::before { content: ""; position: absolute; inset: 0; z-index: 1; background: #2a2024; opacity: var(--shade, 0); }
+.book .pin { border-color: var(--p); width: 20px; height: 20px; margin: -10px; border-width: 6px; opacity: 0; z-index: 2; }
+.book-map .over { pointer-events: none; }
+.list-card { left: 65%; width: min(400px, 29vw); } .bag-card { left: 65%; width: min(400px, 29vw); }
+.list-card .u-card { padding: 6px 18px; } .list-card .u-row { padding: 12px 0; } .list-card .u-row:first-child { border: 0; } .list-card .th { transition: box-shadow .8s; } .list-card .hit .th { box-shadow: 0 0 0 2px var(--p); }
+.bag-card .u-card { display: flex; align-items: center; gap: 14px; } .bag-card .stack { margin-left: auto; } .bag-card .stack .th { opacity: .22; transition: opacity .9s; } .bag-card .stack .in { opacity: 1; }
+.bag-card .u-btn { margin: 0; background: #8d8187; border-color: transparent; color: #fff; transition: background .9s; } .bag-card .ready { background: #a85675; }
+
+/* 진행 과정: 재단선의 십자 */
+.timeline li::after { content: ""; position: absolute; left: 195px; top: 24px; bottom: -2px; border-left: 1px solid var(--e); }
+.timeline li::before { content: ""; position: absolute; z-index: 1; left: 188px; top: 6px; width: 15px; height: 15px; background: linear-gradient(var(--d) 0 0) center / 1px 100% no-repeat, linear-gradient(var(--d) 0 0) center / 100% 1px no-repeat, radial-gradient(circle, transparent 3.6px, var(--d) 4px 4.8px, transparent 5.2px); }
+/* 의사결정: 번호는 쪽수처럼 */
+.decision .num { border: .5px solid var(--e); border-radius: 2px; background: #fff; }
+.decision.passed .num { background: var(--go); border-color: var(--go); color: #33232a; }
+/* 선택은 귀퉁이를 접어 둔 쪽처럼 */
+.part.choice { clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%); border-radius: 0; }
+.part.choice::after { content: ""; position: absolute; right: 0; top: 0; width: 26px; height: 26px; background: linear-gradient(45deg, var(--g3) 50%, transparent 0); }
+@media (max-width: 960px) { .book-map { margin-top: 0; } .list-card, .bag-card { left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 2 * var(--pad))); } .list-card .u-row { padding: 9px 0; } }
+@media (max-width: 640px) { .timeline li::before { left: 0; } .timeline li::after { left: 7px; } }
+@media (max-width: 400px) { .bag-card .u-card { gap: 10px; flex-wrap: nowrap; } .bag-card .stack { flex: none; } .bag-card .stack .th { width: 26px; height: 26px; } .bag-card .u-btn { flex: none; padding-inline: 12px; } }

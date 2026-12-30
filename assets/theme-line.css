@@ -1,0 +1,34 @@
+/* 검수대 테마 */
+.line-map { grid-column: 1 / -1; position: relative; height: 640px; margin: clamp(28px, 4vw, 56px) calc(-1 * var(--pad)) 0; overflow: hidden; }
+.line-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.line-map .hero-card { top: 16px; transform: translateX(-50%); }
+.line-map .from { left: 16%; width: min(270px, 23vw); } .line-map .check { left: 47%; width: min(440px, 36vw); } .line-map .to { left: 84%; width: min(270px, 23vw); }
+.line-map .from .tag { margin-bottom: 8px; } .line-map .from b { font-size: 15px; overflow-wrap: anywhere; }
+.line-map .check .u-card > small { padding-bottom: 10px; border-bottom: 1px solid #d3d0cb; }
+.line-map .check .item { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.2fr) auto; gap: 12px; align-items: center; min-height: 62px; padding-top: 10px; font-size: 14px; }
+.line-map .check .st { min-height: 20px; line-height: 1.4; } .line-map .check .st:not(.ok):not(.no)::before { opacity: 0; } .line-map .st.no::before { background: #c4573c; }
+.line-map .check .u-btn { transition: color .6s, background .6s; }
+.line-map .to .u-row { padding: 7px 0; font-size: 14px; } .line-map .to .u-row:first-of-type { border: 0; }
+.line-map .mark { opacity: 0; transition: opacity .6s; } .line-map .ok .mark, .line-map .no .mark { opacity: 1; }
+.line-map .mark path { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.line-map .mark .c { transition: fill .8s; } .line-map .ok .c { fill: #4f8a65; } .line-map .no .c { fill: #bd6a50; } .line-map .ok .x, .line-map .no .v { display: none; }
+.line-map .eye { transition: fill .5s; } .line-map .ray { opacity: 0; transition: opacity 1.6s; } .line-map .lamp.on .ray { opacity: .16; }
+
+/* 진행 과정: 롤러가 이어진 라인 */
+.timeline li::after { content: ""; position: absolute; left: 192px; top: 26px; bottom: -4px; width: 7px; background: radial-gradient(circle, var(--e) 0 2px, transparent 2.6px) center / 7px 11px repeat-y; }
+.timeline li::before { content: ""; position: absolute; z-index: 1; left: 189px; top: 7px; width: 13px; height: 13px; border-radius: 2px; background: linear-gradient(transparent 40%, #fff 0 62%, transparent 0), var(--p); }
+/* 의사결정: 검수를 마친 표식 */
+.decision .num { border-radius: 3px; background: #fff; }
+.decision.passed .num { background: var(--go); color: #2c261b; }
+/* 선택은 상자에 붙인 검수표처럼 */
+.part.choice { border-top: 7px solid var(--p); }
+.part.choice::after { content: ""; position: absolute; right: 16px; top: 12px; width: 26px; height: 26px; border: 2px solid #7fa58d; border-radius: 50%; background: linear-gradient(45deg, transparent 45%, transparent 0) , url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 12l4 4 7-8' fill='none' stroke='%237fa58d' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"); }
+@media (max-width: 960px) {
+  .line-map { height: 570px; margin-top: 0; }
+  .line-map .from, .line-map .to { display: none !important; }
+  .line-map .check { left: 50%; top: 0; width: min(440px, calc(100% - 2 * var(--pad))); }
+}
+@media (max-width: 640px) {
+  .timeline li::before { left: 0; } .timeline li::after { left: 3px; }
+  .line-map .check .item { grid-template-columns: minmax(0, 1fr) auto; min-height: 104px; align-content: start; } .line-map .check .st { grid-column: 1 / -1; grid-row: 2; }
+}

@@ -1,0 +1,74 @@
+/* 옷걸이 레일 테마(index.md의 theme: rack). style.css 다음에 불러온다. 색은 build.py의 TONES와 case-light.css에서 온다 */
+
+.hero { padding-top: clamp(40px, 6vw, 88px); padding-bottom: 0; row-gap: 0; }
+.hero h1 { font-weight: 600; }
+.facts div { border-top-width: .5px; }
+.todo { background: #e8dcb4; }
+
+/* 상단: FashionGo 행거에서 Shopify 매장까지 이어진 레일 */
+.rail-map { grid-column: 1 / -1; position: relative; height: 620px; margin: clamp(28px, 4vw, 56px) calc(-1 * var(--pad)) 0; overflow: hidden; }
+.rail-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rack-card { position: absolute; top: 16px; padding: 0 !important; min-height: 0 !important; display: block !important; transform: translateX(-50%); }
+.rack-card .u-card { max-width: none; box-shadow: none; background: #dcdddf; transition: background 1.4s; }
+.rack-card.now .u-card { background: #fff; }
+.rack-card.from { left: 18.5%; width: min(270px, 22vw); }
+.rack-card.link { left: 45.5%; width: min(330px, 27vw); }
+.rack-card.white { left: 69%; width: min(190px, 15vw); }
+.rack-card.blue { left: 87.5%; width: min(190px, 15vw); }
+.rack-card small { display: block; }
+.rack-card .tag { margin-top: 10px; }
+.rack-card.link .state { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.rack-card.link .state .tag { margin: 0; min-width: 84px; text-align: center; transition: background .8s, color .8s; }
+.rack-card.link .tag.cyan { background: #c9e4ee; }
+.rack-card.link .state .linked-n { display: none; }
+.rack-card.link .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #cfd2d6; }
+.rack-card.link .sides b { display: block; margin-top: 4px; font-size: 15px; white-space: nowrap; }
+.rack-card.link .sides small { font-size: 12px; white-space: nowrap; }
+.rack-card.link .sides .odd { color: #a31b12; font-weight: 500; }
+.map-toggle { position: absolute; right: var(--pad); bottom: 24px; font: 400 14px/1.6 var(--sans); color: #e2e2e2; background: #1b1c21; border: .5px solid rgb(255 255 255 / .4); border-radius: 4px; padding: 4px 12px; cursor: pointer; }
+.map-toggle:hover { border-color: #fff; color: #fff; }
+.map-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* 진행 과정: 박음질 한 줄에 단추 하나씩 */
+.timeline li { border-top: 0; grid-template-columns: 172px minmax(0, 1fr); column-gap: 56px; position: relative; padding: 0 0 34px; }
+.timeline li::after { content: ""; position: absolute; left: 196px; top: 26px; bottom: -4px; width: 1.5px; background: repeating-linear-gradient(var(--e) 0 8px, transparent 8px 13px); }
+.timeline li:last-child::after { display: none; }
+.timeline li::before { content: ""; position: absolute; z-index: 1; left: 189px; top: 6px; width: 13px; height: 13px; border: 1.5px solid var(--d); border-radius: 50%; background: radial-gradient(circle at 33% 50%, var(--d) 0 1.2px, transparent 1.6px), radial-gradient(circle at 67% 50%, var(--d) 0 1.2px, transparent 1.6px), var(--paper); }
+.timeline li:last-child::before { background: radial-gradient(circle at 33% 50%, #fff 0 1.2px, transparent 1.6px), radial-gradient(circle at 67% 50%, #fff 0 1.2px, transparent 1.6px), var(--d); }
+.timeline .when { padding-top: 0; }
+
+/* 의사결정: 바늘이 지나간 자리에 가격표가 하나씩 달린다 */
+.c-decisions .body { position: relative; max-width: 1180px; padding-left: 100px; }
+.c-decisions .body > svg { position: absolute; left: 0; top: 0; width: 90px; height: 100%; margin: 0; overflow: visible; clip-path: inset(0 -20px); }
+.decision { border-top: 0; padding-top: 0; }
+.decision header { grid-template-columns: minmax(0, 1fr) auto; }
+.decision .num { position: absolute; left: 38px; width: 46px; height: 28px; margin-top: 7px; padding-left: 9px; clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 50%); background: radial-gradient(circle at 11px 50%, var(--g) 0 2.4px, transparent 2.9px), #fff; color: #fff; display: grid; place-items: center; font-size: 13px; line-height: 1; transition: background-color .8s, color .8s; }
+.decision.passed .num { background-color: var(--go); color: #1f2831; }
+.decision .tags { grid-column: 1; }
+.decision .meta span { border-width: .5px; }
+.decision .shot img { border-radius: 10px; }
+.trail li:not(:last-child)::after { width: 0; background: none; border-left: 1.5px dashed rgb(255 255 255 / .38); }
+.trail li.on::before { background: var(--go); border-color: var(--go); box-shadow: 0 0 0 4px rgb(169 189 210 / .2); }
+/* 선택은 옷 안쪽의 라벨처럼: 가장자리를 박음질 */
+.part.choice { border-radius: 4px; background: #f2f2f0; padding: 32px 34px; margin: 14px -28px; position: relative; }
+.part.choice::after { content: ""; position: absolute; inset: 9px; border: 1.5px dashed var(--e); border-radius: 2px; pointer-events: none; }
+
+
+
+@media (max-width: 960px) {
+  .hero { row-gap: 32px; }
+  .rail-map { height: 610px; margin-top: 0; }
+  .rack-card { display: none !important; }
+  .rack-card.link { display: block !important; left: 50%; top: 0; width: min(350px, calc(100% - 2 * var(--pad))); }
+  .rack-card.link .state b { display: none; } .rack-card.link .state .linked-n { display: block; font-weight: 600; }
+  .map-toggle { bottom: 12px; font-size: 13px; }
+}
+@media (max-width: 640px) {
+  .timeline li { grid-template-columns: minmax(0, 1fr); padding-left: 30px; }
+  .timeline li::before { left: 0; } .timeline li::after { left: 7px; }
+  .c-decisions .body { padding-left: 46px; }
+  .c-decisions .body > svg { left: -14px; }
+  .decision .num { position: static; margin: 0 0 8px; }
+  .decision header { grid-template-columns: minmax(0, 1fr); } .decision .meta { grid-column: 1; }
+  .part.choice { padding: 26px 24px; margin: 14px 0; }
+}

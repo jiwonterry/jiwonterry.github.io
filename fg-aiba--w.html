@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>/* 주소의 #이름과 같은 자리가 목업 안에 있으면, 브라우저가 다 만들어진 순간 케이스 스터디 페이지까지 그 자리로 옮긴다. 그 순간에만 이름을 떼어 둔다 */
+addEventListener('DOMContentLoaded',()=>addEventListener('DOMContentLoaded',()=>{const e=document.getElementById(location.hash.slice(1));if(!e)return;const id=e.id;e.removeAttribute('id');setTimeout(()=>{e.id=id})}),true);
+/* 목업 안에서만 스크롤한다. 원래 함수는 케이스 스터디 페이지까지 함께 움직인다 */Element.prototype.scrollIntoView=function(o){o=o&&typeof o==='object'?o:{block:o===false?'end':'start'};const r=this.getBoundingClientRect(),m=parseFloat(getComputedStyle(this).scrollMarginTop)||0;let top=r.top-m,h=r.height+m;const move=(a,b)=>{const k=o.block||'start';if(k==='center')return top+h/2-(a+b)/2;if(k==='end')return top+h-b;if(k==='nearest')return top<a?top-a:top+h>b?Math.min(top-a,top+h-b):0;return top-a};let fixed=getComputedStyle(this).position==='fixed';for(let p=this.parentElement;p&&!fixed&&p!==document.body&&p!==document.documentElement;p=p.parentElement){fixed=getComputedStyle(p).position==='fixed';if(!/auto|scroll/.test(getComputedStyle(p).overflowY)||p.scrollHeight<=p.clientHeight)continue;const b=p.getBoundingClientRect(),want=Math.max(-p.scrollTop,Math.min(p.scrollHeight-p.clientHeight-p.scrollTop,move(b.top,b.bottom)));p.scrollBy({top:want,behavior:o.behavior||'auto'});top-=want}fixed||window.scrollBy({top:move(0,innerHeight),behavior:o.behavior||'auto'})};
+/* 저장 공간을 플로우마다 따로 쓴다. 한 페이지에서 같은 목업을 여러 개 여니, 그대로 두면 옆 플로우가 고른 안을 바꿔 버린다.
+   window.name에 적어 두어 목업이 스스로 새로 고쳐도 남고, 플로우를 처음부터 열면 비어 있다 */
+(()=>{let all={};try{all=JSON.parse(window.name)||{}}catch(e){}const P=Storage.prototype,box=s=>{let k='l';try{if(s===window.sessionStorage)k='s'}catch(e){}return all[k]=all[k]||{}},keep=()=>{window.name=JSON.stringify(all)};
+P.getItem=function(k){const b=box(this);return Object.hasOwn(b,k)?b[k]:null};P.setItem=function(k,v){box(this)[k]=String(v);keep()};P.removeItem=function(k){delete box(this)[k];keep()};P.clear=function(){const b=box(this);for(const k in b)delete b[k];keep()}})();
+</script><script>/* flows.json의 app에 "rush": 배수를 적은 목업 사본에만 들어간다. 첫 화면을 준비하는 동안만 타이머를 그 배수만큼 빠르게 돌리고,
+   아직 남은 타이머 수(left)를 센다. 스스로 계속 이어지는 타이머(배너 넘김 등)는 네 번까지만 센다. 원본은 그대로 */
+(by => {
+  const real = window.setTimeout.bind(window), stop = window.clearTimeout.bind(window), rush = window.__flowRush = { on: true, left: 0 }, open = new Set();
+  let depth = 0;
+  window.setTimeout = (f, ms = 0, ...a) => {
+    if (!rush.on || typeof f !== 'function' || !(ms > 0 && ms <= 4000)) return real(f, ms, ...a);
+    const d = depth + 1, id = real(() => { if (open.delete(id)) rush.left--; const was = depth; depth = d; try { f(...a); } finally { depth = was; } }, ms / by); // 순서가 바뀌지 않게 모두 같은 비율로
+    if (ms < 100 || depth > 3) return id;
+    rush.left++;
+    open.add(id); return id;
+  };
+  window.clearTimeout = id => { if (open.delete(id)) rush.left--; stop(id); };
+})(8);
+</script><style>.aiba-vswitch,.aiba-srdemo,.m-dockbtn{display:none!important}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIBA beta prototype · working copy</title>
+<meta name="claude:search" content="Clickable base prototype of the FASHIONGO wholesale buyer site as it looks today: home with vendor banner and product rows, New In, Bestsellers, category, sale, vendor and THE EDIT pages, wishlist, chat, account pages, catalog listing, product detail with pack quantities, and shopping bag. Used as the starting point for placing the AI Buying Agent beta. Sample data; checkout runs through review, the 10-second place-order countdown and the thank-you page without any real order.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Roboto:wght@400;500;700&display=swap">
+<style>
+:root{--ink:#333;--sub:#666;--mute:#999;--line:#e5e5e5;--teal:#3cb0b4;--ship:#6457b4;--sale:#e5483f;--bg2:#f7f7f7;--beige:#ede6dc}
+*{box-sizing:border-box}html{scroll-behavior:auto}
+body{margin:0;font-family:Roboto,-apple-system,"Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.43;color:var(--ink);background:#fff}
+a{color:inherit;text-decoration:none;cursor:pointer}button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+img{display:block;max-width:100%}.serif{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400}
+.wrap{max-width:1488px;margin:0 auto;padding:0 24px}.view{display:none}.view.on{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="aiba/aiba.css">
+</head>
+<body>
+
+<!-- ===== Top promo bar + header + GNB ===== -->
+<style>
+.promo{background:#333;color:#fff;height:40px;display:flex;align-items:center;justify-content:center;font-weight:500;position:relative}
+.promo button{color:#fff;width:40px;height:40px;font-size:18px}.promo .msg{width:560px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.promo .x{position:absolute;right:0;top:0;width:56px;background:#2a2a2a;font-size:20px;font-weight:300}
+header{position:relative;z-index:30;background:#fff;border-bottom:1px solid #eee}
+.hrow{display:flex;align-items:center;height:64px;padding:12px 40px 0}
+.logo img{height:23px}.search{flex:1;margin:0 28px 0 24px;position:relative}
+.search input{width:100%;height:40px;border:1px solid #f2f2f2;border-radius:2px;padding:6px 58px 6px 40px;font:inherit;color:var(--ink);outline:0}
+.search input:focus{border-color:var(--teal)}.search input::placeholder{color:#999}
+.search .mag{position:absolute;left:14px;top:12px}.search .cam{position:absolute;right:0;top:8px;padding:0 14px;border-left:1px solid #ddd;height:24px}
+.hicons{display:flex;align-items:center;gap:6px}.hicons .sep{width:1px;height:24px;background:#ddd;margin:0 12px}
+.ib{width:42px;height:40px;display:flex;align-items:center;justify-content:center;position:relative}
+.badge{position:absolute;top:1px;right:1px;min-width:21px;height:16px;border-radius:20px;background:var(--teal);color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center;padding:0 4px}
+.avatar{width:40px;height:40px;border-radius:50%;background:#eee;font-size:15px}
+.gnb{display:flex;align-items:center;height:44px;padding:0 28px}.gnb a{padding:6px 12px 8px;margin-right:8px;white-space:nowrap}
+.gnb a:hover{text-decoration:underline;text-underline-offset:6px}.gnb .edit{font-weight:700;font-size:16px;letter-spacing:.2px}
+.gnb .edit small{font-size:5px;writing-mode:vertical-rl;transform:rotate(180deg);font-weight:500;margin-right:1px;vertical-align:2px}
+.mega{display:none;position:absolute;left:0;top:108px;width:470px;background:#fff;box-shadow:0 8px 16px rgba(0,0,0,.12);padding:14px 0 20px;box-sizing:border-box;overflow-y:auto}
+.mega.on{display:flex}.mega ul{list-style:none;margin:0;padding:0 32px;flex:1}.mega ul+ul{background:#f7f7f7;margin:-14px 0 -20px;padding-top:14px}
+.mega li a{display:block;padding:7px 0}.mega li a:hover{text-decoration:underline}.mega .ft{font-weight:500;margin-top:22px;padding:7px 0}
+.scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20}.scrim.on{display:block}
+.pop{display:none;position:absolute;background:#fff;border:1px solid #eee;box-shadow:0 4px 12px rgba(0,0,0,.12);border-radius:2px;z-index:40}
+.pop.on{display:block}.acct{right:40px;top:60px;width:230px}.acct .me{display:flex;gap:12px;align-items:center;padding:14px;border-bottom:1px solid #eee}
+.acct .me b{display:block;font-weight:700;font-size:13px}.acct a{display:flex;gap:14px;align-items:center;padding:8px 16px;font-size:13px}.acct a:hover{background:#f7f7f7}
+.sdrop{left:0;right:0;top:40px;padding:14px 12px 16px;font-size:12px}.sdrop h6{margin:18px 0 10px;font-size:11px;font-weight:700;letter-spacing:.3px}
+.sdrop label{display:flex;gap:8px;align-items:center}.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#f5f5f5;padding:6px 12px;border-radius:2px;font-size:12px;border:1px solid transparent}.chip.on{background:#fff;border-color:#333;font-weight:500}
+.chip i{font-style:normal;color:#888;margin-left:8px}.sdrop .thumbs{display:flex;gap:10px;margin-top:14px}.sdrop .thumbs img{width:112px;height:160px;object-fit:cover;cursor:pointer}
+</style>
+<div class="promo" id="promo"><button aria-label="Previous notice" onclick="promoStep(-1)">&#8249;</button><span class="msg" id="promoMsg"></span><button aria-label="Next notice" onclick="promoStep(1)">&#8250;</button><button class="x" aria-label="Close notices" onclick="document.getElementById('promo').style.display='none'">&times;</button></div>
+<header>
+  <div class="hrow">
+    <a class="logo" href="#home" aria-label="FASHIONGO Wholesale home"><img src="img/logo.png" alt="FASHIONGO WHOLESALE"></a>
+    <div class="search">
+      <svg class="mag" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#555" stroke-width="2"><circle cx="6.5" cy="6.5" r="5"/><path d="M10.5 10.5 15 15"/></svg>
+      <input id="q" placeholder="Heart Sweater" autocomplete="off" aria-label="Search">
+      <button class="cam" id="camBtn" aria-label="Search by image" style="background:none;border:0;border-left:1px solid #ddd;cursor:pointer"><input type="file" id="camFile" accept="image/*" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <div class="pop sdrop" id="sdrop">
+        <label><input type="checkbox"> Search in style number only</label>
+        <h6>RECENT SEARCHES</h6><div class="chips" id="recent"></div>
+        <h6>TRENDING NOW</h6><div class="chips" id="trend"></div>
+        <div class="thumbs" id="trendThumbs"></div>
+      </div>
+    </div>
+    <div class="hicons">
+      <span class="sep"></span>
+      <a class="ib" href="#chat" aria-label="Messages"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg><span class="badge">49</span></a>
+      <a class="ib" href="#wishlist" aria-label="Wishlist"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.400-7 10-7 10z"/></svg></a>
+      <a class="ib" href="#bag" aria-label="Shopping bag"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="badge" id="bagBadge">0</span></a>
+      <span class="sep"></span>
+      <button class="avatar" id="avatarBtn" aria-label="Account menu">jh</button>
+    </div>
+  </div>
+  <nav class="gnb" id="gnb">
+    <a id="shopBtn">Shop <svg width="9" height="6" viewBox="0 0 9 6" fill="none" stroke="#333" stroke-width="1.4" style="margin-left:4px"><path d="m1 1 3.500 3.500L8 1"/></svg></a>
+    <a data-cat="New In">New In</a><a data-cat="Bestsellers">Bestsellers</a><a data-cat="Women's Apparel">Women's Apparel</a><a data-cat="Accessories">Accessories</a><a data-cat="Jewelry">Jewelry</a>
+    <a data-cat="Clearance Sale" style="color:#a026d9">Clearance Sale</a><a data-cat="Blu Pepper" style="color:#1893f2">Blu Pepper</a><a data-cat="Vendors">Vendors</a><a class="edit" data-cat="THE EDIT"><small>THE</small>EDIT</a>
+  </nav>
+  <div class="mega" id="mega">
+    <ul id="megaL"></ul><ul id="megaR"></ul>
+  </div>
+  <div class="pop acct" id="acct">
+    <div class="me"><span class="avatar" style="display:flex;align-items:center;justify-content:center">jh</span><span><b>jun</b>NHN Global</span></div>
+    <a href="#account">My Account</a><a href="#orders">Order History</a><a href="#rewards">My Rewards</a><a href="#referral">Buyer Referral Affiliate Program</a><a>Sign Out</a>
+  </div>
+</header>
+<div class="scrim" id="scrim"></div>
+
+<!-- ===== Shared card styles ===== -->
+<style>
+.sec{padding:36px 0 8px}.sec h2{font-size:24px;line-height:32px;margin:0 0 18px;display:flex;justify-content:space-between;align-items:center}
+.sec h2 a{font-family:Roboto,sans-serif;font-size:16px;color:var(--sub);display:flex;align-items:center;gap:8px}
+.sec h2 a::after{content:"›";width:14px;height:14px;border-radius:50%;background:#ddd;color:#555;font-size:12px;line-height:13px;text-align:center}
+.cur{font-size:9px;display:block;margin-bottom:-2px}.cur b{font-size:11px;font-weight:700}.cur b::after{content:"✦";font-size:9px;vertical-align:6px;margin-left:1px}
+.grid6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}.grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.pc{position:relative;cursor:pointer}.pc .im{aspect-ratio:2/3;background:#f3f3f3;overflow:hidden}.pc .im img{width:100%;height:100%;object-fit:cover}
+.heart{position:absolute;top:10px;right:10px;width:24px;height:24px}.heart svg{fill:rgba(0,0,0,.08);stroke:#fff;stroke-width:1.800}.heart.on svg{fill:var(--sale);stroke:var(--sale)}
+.pc .spn{font-size:12px;color:var(--mute);margin-top:8px}.pc .pr{font-size:18px;font-weight:700;line-height:26px;margin-top:10px}.pc .spn+.pr{margin-top:0}
+.pc .pr .off{color:var(--sale);font-weight:500;margin-right:4px}.pc .pr s{font-size:11px;color:var(--mute);font-weight:400;margin-left:4px}
+.pc .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc .cl{font-size:12px;color:var(--sub)}
+.sw{display:flex;gap:6px;margin:6px 0 4px}.sw i{width:16px;height:16px;border-radius:50%;border:1px solid #ddd;box-shadow:inset 0 0 0 2px #fff}
+.pc .vd{display:inline-block;text-decoration:underline;margin-top:8px}.tag{display:inline-block;font-size:8px;font-weight:700;background:#eee;padding:2px 4px;margin-left:4px;vertical-align:2px;letter-spacing:.2px}
+.pc .rt{font-size:12px;color:var(--sub)}.pc .pm{font-size:12px}.pc .sh,.shp{font-size:12px;color:var(--ship)}
+.vc{background:var(--bg2);padding:16px 16px 18px;cursor:pointer}.vc img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:3px;margin-bottom:14px}.vc b{font-weight:500;display:block}.vc span{color:var(--sub);display:block;margin:2px 0 6px}
+.rowwrap{position:relative}.arr{position:absolute;top:38%;font-size:40px;font-weight:200;color:#888;line-height:1}.arr.l{left:-34px;color:#ccc}.arr.r{right:-34px}
+</style>
+
+<!-- ===== HOME ===== -->
+<style>
+.heroBg{background:#fafafa;padding-bottom:8px}.hero{max-width:1200px;margin:0 auto;background:#fff}.hero>img{width:100%;cursor:pointer}
+.heroP{display:grid;grid-template-columns:repeat(6,1fr);gap:20px;padding:20px 20px 0}.heroP img{width:100%;aspect-ratio:2/3;object-fit:cover;cursor:pointer}
+.vtabs{display:flex;padding:14px 20px 0;flex-wrap:wrap}.vtabs a{padding:8px 12px 14px;position:relative;line-height:22px}.vtabs a:first-child{padding-left:0}
+.vtabs a+a::before{content:"";position:absolute;left:0;top:13px;height:12px;width:1px;background:#ccc}.vtabs a.on{color:var(--teal)}.vtabs a.on::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;background:var(--teal)}.vtabs a:first-child.on::after{left:0}
+.promoB{position:relative;margin-top:24px}.promoB img{width:100%;border-radius:3px;cursor:pointer}.dots{text-align:center;color:#ccc;font-size:10px;letter-spacing:6px;margin-top:6px}.dots b{color:#555}
+.spot{background:#f3f0ea;margin-top:40px;padding:44px 0 56px;text-align:center}.spot h2{font-size:28px;margin:0 0 24px}.spot h2 em{font-style:normal;color:#1c9aa0}
+.spot .g{display:grid;grid-template-columns:repeat(4,1fr)}.spot .g div{position:relative;cursor:pointer}.spot .g img{width:100%}
+.cats{display:grid;grid-template-columns:repeat(8,1fr);gap:16px;text-align:center}.cats a img{width:140px;height:140px;border-radius:50%;margin:0 auto 12px}.cats a{font-weight:500}
+</style>
+<main class="view" id="v-home">
+  <div class="heroBg"><div class="hero">
+    <img src="img/hero.jpg" alt="FASHIONGO Exclusive: Get Special Sale, Glam Apparel" data-vendor="GLAM">
+    <div class="heroP" id="heroP"></div>
+    <div class="vtabs" id="vtabs"></div>
+  </div></div>
+  <div class="wrap">
+    <div class="promoB rowwrap"><span class="arr l" style="top:36%">&#8249;</span><img src="img/promo.jpg" alt="Year-End Clearance, December 14 to 20, shop the sale" data-cat="Clearance Sale"><span class="arr r" style="top:36%">&#8250;</span><div class="dots">&bull;<b>&bull;</b></div></div>
+    <div id="homeA"></div>
+  </div>
+  <section class="spot"><div class="wrap"><h2 class="serif">Spotlight on <em>Jodifl</em></h2><div class="g" id="spotG"></div></div></section>
+  <div class="wrap" id="homeB" style="padding-bottom:72px"></div>
+</main>
+
+<!-- ===== CATALOG (PLP) ===== -->
+<style>
+.band{background:var(--beige);padding:14px 0 38px}.crumb{font-size:12px;color:var(--sub)}.crumb a:hover{text-decoration:underline}.crumb i{font-style:normal;margin:0 8px;color:#999}
+.band h1{font-size:30px;margin:14px 0 0}.inner{max-width:1488px;margin:0 auto;padding:0 24px}
+.plpH{margin:28px 0 20px;font-size:28px;font-weight:500}.plpH small{font-size:14px;color:var(--mute);font-weight:400;margin-left:6px}
+.fbar{display:flex;gap:8px;align-items:center;padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:32px;position:sticky;top:0;background:#fff;z-index:5;padding-top:8px}
+.pill{border:1px solid #ddd;border-radius:20px;padding:8px 16px;background:#fff}.pill.on{background:#333;color:#fff;border-color:#333}.fbar .sp{flex:1}
+.fbar select{border:0;font:inherit;color:var(--ink);padding:8px 4px;margin-left:10px;background:#fff}
+.grid5p{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:40px 16px;padding-bottom:80px}.grid5p .nm{white-space:normal;font-size:15px}
+</style>
+<main class="view" id="v-catalog">
+  <div class="band"><div class="inner"><div class="crumb" id="crumb"></div><h1 class="serif" id="bandT"></h1></div></div>
+  <div class="inner">
+    <h2 class="plpH"><span id="plpT"></span><small id="plpN"></small></h2>
+    <div class="fbar" id="fbar">
+      <button class="pill">&#9776; All Filters</button><button class="pill" data-f="excl">FG Exclusive</button><button class="pill" data-f="ship">FG Free Shipping</button><button class="pill" data-f="promo">Promotions</button><button class="pill">Reward</button>
+      <span class="sp"></span><button class="pill">&#9825; My Favorite Vendors</button>
+      <select id="sort" aria-label="Sort"><option value="f">Sort by Featured</option><option value="n">Sort by Newest</option><option value="lo">Price: Low to High</option><option value="hi">Price: High to Low</option></select>
+    </div>
+    <div class="grid5p" id="plpG"></div>
+  </div>
+</main>
+
+<!-- ===== ITEM (PDP) ===== -->
+<style>
+.pdp{padding:18px 0 80px}.pdp .crumb{color:#aaa}
+.vstrip{display:flex;border:1px solid #eee;margin:10px 0 40px;align-items:center}.vstrip .lg{width:184px;height:72px;display:flex;align-items:center;justify-content:center;font-size:22px;letter-spacing:6px;border-right:1px solid #eee}
+.vstrip .in{flex:1;padding:0 20px}.vstrip .in b{font-size:16px;font-weight:500}.vstrip .in p{margin:4px 0 0;font-size:12px;color:var(--sub)}.vstrip .ac{display:flex;gap:36px;padding:0 32px;font-size:12px;font-weight:500;text-align:center}
+.cols{display:grid;grid-template-columns:720px 1fr;gap:72px;align-items:start}.gal .two{display:grid;grid-template-columns:1fr 1fr;gap:2px}.gal .three{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:2px;position:relative}
+.gal .ph{aspect-ratio:293/375;background-size:cover;background-position:center top;background-color:#f1f1f1}.gal .three .ph{aspect-ratio:195/292}
+.gal .more{position:absolute;right:16px;bottom:16px;background:#fff;padding:8px 12px;border-radius:2px;font-weight:500;font-size:13px}
+.buy{position:sticky;top:16px}.buy h1{font-size:26px;font-weight:700;margin:0 0 6px}.buy .sty{font-size:12px;color:var(--sub)}.buy .sty b{color:#3a8a72;font-size:14px;font-weight:500;margin-left:8px;padding-left:10px;border-left:1px solid #ddd}
+.buy .price{font-size:26px;font-weight:700;margin:26px 4px 34px}.buy .lbl{display:flex;justify-content:space-between;margin-bottom:12px}.buy .lbl b{font-weight:700;margin-right:10px}
+.buy .pack{border:1px solid #eee;text-align:center;padding:16px;margin-bottom:28px}.buy .chd{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid #eee;font-weight:700}
+.buy .chd span{font-weight:400;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:8px}.qty{width:52px;height:34px;border:1px solid #ddd;text-align:center;font:inherit}
+.crow{display:flex;align-items:center;gap:14px;padding:10px 0 0}.crow .dot{width:34px;height:34px;border-radius:50%;border:1px solid #ddd}.crow .nm{flex:1}.crow .nm small{display:block;color:#3a9b3a;font-size:12px}
+.crow button{width:28px;font-size:18px;color:#555}.addb{flex:1;height:56px;background:#333;color:#fff;font-size:17px;font-weight:700;border-radius:2px}.addrow{display:flex;gap:8px;margin:18px 0 22px}
+.addrow .fav{width:56px;border:1px solid #ddd;border-radius:2px;font-size:11px;font-weight:500;line-height:1.2}.perk{margin:10px 0;display:flex;gap:10px}.perk b{color:var(--teal)}
+.det{margin-top:36px}.det h3{font-size:18px;font-weight:500;margin:0 0 18px}.det dl{background:var(--bg2);margin:0 0 20px;padding:18px 22px;display:grid;grid-template-columns:100px 1fr;gap:10px;font-size:13px}.det dt{font-weight:500}.det dd{margin:0}.det p{font-size:13px;white-space:pre-line;margin:0}
+.editB{background:var(--bg2);padding:18px 22px;margin-top:40px;display:flex;gap:16px;align-items:center}.editB i{width:36px;height:36px;border-radius:50%;background:#5c7a70;color:#fff;font-style:normal;font-size:8px;font-weight:700;display:flex;align-items:center;justify-content:center}.editB small{display:block;color:var(--sub)}
+</style>
+<main class="view" id="v-item"><div class="inner pdp" id="pdp"></div></main>
+
+<!-- ===== BAG ===== -->
+<style>
+.bag{max-width:1248px;margin:0 auto;padding:40px 24px 90px}.bag h1{font-size:26px;font-weight:500;margin:0 0 20px}
+.btabs{display:flex;gap:8px;margin-bottom:22px}.btabs span{border:1px solid #ddd;border-radius:24px;padding:10px 20px;font-size:16px;font-weight:500}.btabs span small{font-size:11px;font-weight:400;color:var(--mute);margin-left:4px}
+.btabs .on{background:#333;color:#fff;border-color:#333}.btabs .on small{color:#ddd}.ck{width:17px;height:17px;border:1px solid #ccc;border-radius:2px;display:inline-block;vertical-align:-4px;margin-right:12px;background:#fff}
+.bcols{display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:start;margin-top:18px}.vg{border:1px solid #eee;padding:18px 36px 22px 18px;margin-bottom:8px}
+.vgh{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}.vgh b{font-size:19px;font-weight:500;color:var(--ink)}.vgh .sp{flex:1}
+.cov{border:1px solid #ccc;border-radius:2px;padding:6px 10px;font-size:12px;color:var(--ink);background:#fff}.cov[disabled]{background:#f5f5f5;color:#999;cursor:default}
+.vgp{font-size:12px;color:var(--sub);margin:8px 0 14px 28px;padding-bottom:14px;border-bottom:1px solid #eee}.vgp u{color:var(--ink)}
+.li{display:flex;gap:12px;margin-left:28px;padding-bottom:16px}.li img{width:66px;height:99px;object-fit:cover;cursor:pointer}.li .t{flex:1}.li .t b{font-size:16px;font-weight:500;display:block}.li .t span{font-size:12px}
+.li .p{text-align:right}.li .p b{font-size:16px;font-weight:500;display:block}.li .p a{font-size:12px;color:var(--sub)}.li .p a+a{color:var(--ink);text-decoration:underline;margin-left:8px;padding-left:8px;border-left:1px solid #ccc}
+.fsb{margin-left:28px;background:var(--bg2);padding:12px 18px;display:flex;align-items:center;gap:14px;font-size:12px;color:var(--ship)}.fsb b{font-weight:700}.fsb .bar{width:140px;height:4px;background:#ddd;border-radius:4px;overflow:hidden}.fsb .bar i{display:block;height:100%;background:var(--ship)}.fsb .sp{flex:1}.fsb a{color:var(--ink);font-weight:500}
+.tot{display:flex;justify-content:space-between;margin:22px 0 0 28px;font-weight:500}.tot b{font-size:17px}
+.sum{border:1px solid #eee;padding:18px;margin-bottom:8px}.sum .cko{width:100%;height:54px;background:#eee;color:#999;font-size:18px;font-weight:700;border-radius:2px;margin-bottom:20px}.sum .cko.rdy{background:#333;color:#fff}
+.sum .r{display:flex;justify-content:space-between;padding:6px 0}.sum .r.T{font-size:18px;font-weight:700;padding-top:12px}.sum .r.b{font-size:16px;font-weight:500;padding:12px 0}.sum .r.b+.r.b{border-top:1px solid #eee}.sum .r.b span{font-size:13px;font-weight:400;color:var(--sub)}
+.dnt{background:#e8f6f6;padding:18px;display:flex;justify-content:space-between;align-items:center}.dnt b{color:#1c9aa0;font-size:16px;font-weight:500;display:block}.dnt small{color:var(--sub)}.dnt a{background:#fff;border-radius:20px;padding:8px 14px;color:#1c9aa0;font-size:12px;font-weight:500}
+.note{font-size:12px;color:var(--sub);margin:-8px 0 14px;display:none}.note.on{display:block}.empty{padding:60px 0;text-align:center;color:var(--sub)}
+</style>
+<main class="view" id="v-bag"><div class="bag"><h1>Shopping Bag</h1><div class="btabs"><span class="on">Bag <small id="bagV"></small></span><span>Saved <small>· 0 items</small></span></div>
+  <a id="selAll"><span class="ck" id="selCk"></span><span id="selT">Select all</span></a>
+  <div class="bcols"><div id="bagL"></div>
+    <aside id="bagR"></aside></div>
+</div></main>
+
+<style>
+.ck{cursor:pointer}.ck.on{background:#333 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='m3.500 8 3 3 6-6.500'/%3E%3C/svg%3E") center/13px no-repeat;border-color:#333}.ck.off{background:#f3f3f3;cursor:default}
+.sum .r .sv{color:var(--sale)}.sum .hint{font-size:11px;color:var(--mute);margin:-10px 0 6px}.od h4{margin:0 0 20px;font-size:16px;font-weight:500;display:flex;justify-content:space-between}.od .v{margin-bottom:18px;font-size:13px;color:var(--sub)}.od .v div{display:flex;justify-content:space-between;padding:2px 0}.od .v div:first-child{font-size:15px;font-weight:500;color:var(--ink);padding-bottom:6px}
+.od .terms{font-size:11px;color:var(--mute);border-top:1px solid #eee;padding-top:14px;margin:0}.od .terms u{cursor:pointer}
+.li .p .dl{font-size:11px;color:var(--sale);margin-right:6px}.li .p s{font-size:11px;color:var(--mute);font-weight:400;margin-right:6px}.li .p b{display:inline}.li .p div{margin-bottom:2px}
+body.co .promo,body.co header{display:none}.coH{display:none;height:56px;border-bottom:1px solid #eee;align-items:center;justify-content:center;position:sticky;top:0;background:#fff;z-index:10}body.co .coH{display:flex}
+.coH a{position:absolute;left:max(24px,calc(50% - 600px));font-weight:500;font-size:13px}.coH img{height:20px}
+.cop{max-width:1248px;margin:0 auto;padding:40px 24px 110px}.cop h1{font-size:24px;font-weight:500;margin:0 0 18px}.cop .bcols{margin-top:8px}
+.info{background:#eee;padding:12px 18px;font-size:13px;margin-bottom:8px}.box{border:1px solid #eee;padding:22px 18px;margin-bottom:8px}.box h3{margin:0 0 18px;font-size:18px;font-weight:500;padding-bottom:18px;border-bottom:1px solid #eee}
+.fr{display:grid;grid-template-columns:192px 1fr auto;gap:8px;padding:10px 0 22px;font-size:14px}.fr>span:first-child{color:var(--sub)}.fr b{font-weight:500}.fr small{font-size:12px;color:var(--sub)}
+.fgpay{font-size:9px;font-weight:700;background:#222;color:#fff;padding:2px 5px;margin-left:6px;vertical-align:1px}.card{border:1.500px solid #222;border-radius:3px;padding:18px;margin:14px 0}.card .rd{display:inline-block;width:16px;height:16px;border-radius:50%;border:5px solid #333;vertical-align:-3px;margin-right:10px}
+.card div{border:1px solid #ddd;padding:10px 14px;margin:14px 0 0 26px}.dntB{background:#e6f4f3;padding:18px 20px;font-size:12px}.dntB b{display:block;color:#1c9aa0;font-size:16px;font-weight:500;margin-bottom:6px}.dntB u{display:block;margin-top:12px}
+.or{display:grid;grid-template-columns:192px 1fr auto;gap:8px;padding:16px 0;border-top:1px solid #eee}.or:first-of-type{border-top:0;padding-top:0}.or b{font-weight:500}.or img{width:34px;height:36px;object-fit:cover;display:inline-block;margin:8px 4px 0 0}.or .a{font-size:16px;font-weight:500}.or .a small{font-size:12px;color:var(--sub);font-weight:400;margin-right:6px}
+.po{width:100%;height:56px;background:#333;color:#fff;font-size:18px;font-weight:700;border-radius:2px;margin-bottom:22px}
+.ovl{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:60;align-items:center;justify-content:center}.ovl.on{display:flex}
+.mdl{background:#fff;width:448px;padding:36px 24px 28px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.3)}.mdl h2{margin:0 0 8px;font-size:20px;font-weight:500}.mdl p{margin:0 0 30px}.mdl .x{position:absolute;right:18px;top:14px;font-size:26px;font-weight:300}
+.mdl .go{width:100%;height:50px;color:#fff;font-size:16px;font-weight:700}.mdl .bk{display:block;text-align:center;margin-top:14px;text-decoration:underline}
+.ty{max-width:1188px;margin:40px auto 90px;border:1px solid #eee;padding:52px 158px 60px;text-align:center}.ty .okc{width:56px;height:56px;border-radius:50%;background:#f3f3f3;margin:0 auto 22px;display:flex;align-items:center;justify-content:center}
+.ty h1{font-size:28px;font-weight:500;margin:0 0 22px}.ty>p{font-size:16px;margin:0 0 4px}.ty .box{text-align:left;margin-top:36px;padding:18px 16px 4px}.ty .box h3{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;margin-bottom:0}.ty .box h3 small{font-size:13px;font-weight:400}.ty .box h3 b{font-size:21px;font-weight:500}
+.tv{display:flex;gap:14px;align-items:center;padding:16px;border-top:1px solid #eee}.tv:first-of-type{border-top:0}.tv img{width:120px;height:60px;object-fit:cover;object-position:center 20%;border-radius:2px}.tv span{flex:1}.tv b{font-size:16px;font-weight:500;display:block;margin-bottom:6px}.tv small{color:var(--sub);font-size:13px}.tv small u{color:var(--ink)}.tv i{font-style:normal;font-size:16px}
+.ty .dn{background:#e6f4f3;text-align:left;padding:26px 20px 20px;margin-bottom:28px}.ty .dn em{font-style:normal;font-size:12px;font-weight:700;color:#1c9aa0}.ty .dn b{display:block;font-size:18px;font-weight:500;margin:12px 0}.ty .dn a{display:inline-block;background:#fff;border-radius:24px;padding:10px 20px;color:#1c9aa0;font-weight:500;margin-top:18px}
+.ks{width:66%;height:56px;background:#333;color:#fff;font-size:18px;font-weight:500;border-radius:2px}
+</style>
+<style>
+.band.c{background:#f3f1ec;text-align:center;padding:12px 0 28px}.band.c .crumb{text-align:left}.band.c h1{font-size:28px;margin:10px 0 26px}
+.tabc{display:grid;gap:8px;max-width:1440px;margin:0 auto}.tabc a{background:#faf9f6;border:1px solid transparent;border-radius:3px;height:64px;display:flex;align-items:center;gap:22px;padding:0 20px;font-size:15px;font-weight:500;text-align:left}
+.tabc a img{width:44px;height:44px;object-fit:cover;border-radius:2px}.tabc a.on{border-color:#999;background:#fff}.tabc a.on span{border-bottom:2px solid #333;padding:14px 0 6px}.tabc.nt a{justify-content:center}
+.pgH{margin:44px 0 14px;font-size:26px;font-weight:500}.pgH small{font-size:12px;color:var(--mute);font-weight:400;margin-left:6px}
+.pills{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px}.pills a{background:#f3f3f3;border-radius:20px;padding:7px 18px;font-size:13px}.pills a.on{background:#333;color:#fff}
+.rank{position:absolute;left:0;top:0;background:#222;color:#fff;font-size:11px;font-weight:700;width:22px;height:22px;display:flex;align-items:center;justify-content:center}.rank+.mv{position:absolute;left:24px;top:2px;background:#e6f4f3;color:#1c8a8f;font-size:9px;font-weight:700;padding:2px 4px}
+.landT{background:var(--bg2);padding:40px 0 44px}.landT .g{display:grid;grid-template-columns:repeat(7,1fr);gap:16px;text-align:center}.landT a{font-weight:500}.landT img{width:100%;margin-bottom:16px}
+.curH{text-align:center;padding:36px 0 22px}.curH h1{font-size:30px;margin:0 0 6px}.curH p{margin:0;font-size:15px;color:var(--sub)}.cdn{margin:26px auto 0;width:440px}.cdn em{font-style:normal;font-size:12px;display:flex;align-items:center;gap:10px;color:var(--sub)}.cdn em::before,.cdn em::after{content:"";flex:1;height:1px;background:#999}
+.cdn div{display:flex;justify-content:center;gap:30px;margin-top:14px;font-family:"Libre Caslon Text",serif;font-size:24px}.cdn div span{text-align:center}.cdn div small{display:block;font-family:Roboto,sans-serif;font-size:9px;color:var(--mute);margin-top:4px}
+.curB{max-width:1488px;margin:0 auto;padding:0 24px}.curB>img{width:100%;display:block;margin-top:8px}.story{background:#f7f7f7;padding:26px 48px 30px;display:flex;justify-content:space-between;align-items:center;gap:24px}.story small{font-size:10px;font-weight:700;letter-spacing:.5px}.story h3{font-size:22px;margin:4px 0 10px;font-weight:400}.story p{margin:0}.story u{font-weight:500;font-size:15px;white-space:nowrap;cursor:pointer}
+.cur2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}.cur2 .big{position:relative;display:grid;grid-template-columns:1fr 1fr;border-radius:3px;overflow:hidden;cursor:pointer;min-height:420px}.cur2 .big img{width:100%;height:100%;object-fit:cover}.cur2 .big b{position:absolute;left:0;right:0;bottom:0;padding:16px;text-align:center;font-family:"Libre Caslon Text",serif;font-size:28px;font-weight:400;color:#fff}.cur2 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.vfilt{display:flex;gap:26px;align-items:center;font-size:12px;margin-bottom:30px}.vfilt i{display:inline-block;width:22px;height:11px;border-radius:8px;background:#ddd;vertical-align:-1px;margin-right:6px}.vfilt .sp{flex:1}.vfilt select{border:1px solid #ddd;padding:8px 12px;font:inherit}
+.vgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 16px;padding-bottom:80px}.vcard{position:relative;cursor:pointer;font-size:12px;color:var(--sub)}.vcard>img{width:100%;aspect-ratio:1/.900;object-fit:cover;object-position:center 20%}.vcard .th{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 10px}.vcard .th img{width:100%;aspect-ratio:3/4;object-fit:cover}.vcard b{color:var(--ink);font-size:14px;font-weight:500}.vcard p{margin:3px 0}
+.edH{background:#333;color:#fff;text-align:center;padding:36px 0 34px}.edH h1{margin:0;font-size:46px;font-weight:700;letter-spacing:.5px}.edH h1 small{font-size:11px;writing-mode:vertical-rl;transform:rotate(180deg);font-weight:500;vertical-align:10px;margin-right:2px}.edH h1 span{font-size:17px;font-weight:400;letter-spacing:2.500px}.edH h1 span i{font-style:normal;font-size:12px;letter-spacing:0;margin:0 3px 0 6px}.edH p{margin:6px 0 0;color:#ddd}
+.edP{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#333;padding-bottom:8px}.edP a{position:relative;display:block}.edP img{width:100%;height:450px;object-fit:cover}.edP span{position:absolute;left:20px;bottom:24px;color:#fff;font-size:13px}.edP span b{display:block;font-size:30px;font-weight:500}
+.coll{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.coll a{border:1px solid #e5e5e5;padding:16px;display:block}.coll .q{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-bottom:14px}.coll .q img{width:100%;aspect-ratio:1;object-fit:cover}.coll small{display:block;color:var(--sub);margin:4px 0 6px}.coll em{font-style:normal;background:var(--sale);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:2px;margin-right:6px}
+.vfeat{background:var(--bg2);margin-top:44px;padding:40px 0 60px}.vfeat .top{display:grid;grid-template-columns:1fr 1.300fr auto;gap:40px;margin-bottom:22px}.vfeat h2{font-size:26px;margin:0 0 6px}.vfeat .top p{margin:0;font-size:12px;color:var(--sub)}.vfeat blockquote{margin:0;border-left:1px solid #ccc;padding-left:28px;max-width:300px}
+.acc{max-width:1028px;margin:0 auto;padding:18px 24px 90px}.acc .crumb{margin-bottom:10px}.acc .cols2{display:grid;grid-template-columns:190px 1fr;gap:20px}.side a.home{display:block;background:var(--bg2);padding:14px;text-align:center;font-weight:500;margin-bottom:26px}.side h4{margin:22px 0 10px;font-size:15px;font-weight:500;padding-left:12px;border-left:2px solid transparent}.side h4.on{border-color:var(--teal)}.side a.l{display:block;padding:6px 12px;font-size:12px;color:var(--sub)}.side a.l.on{color:var(--teal);font-weight:500}
+.acc h1{font-size:24px;font-weight:400;margin:6px 0 16px}.acc .pbox{border:1px solid #e5e5e5;border-top:6px solid #e5e5e5;padding:18px 12px;margin-bottom:16px}.acc .pbox h3{margin:0 0 14px;font-size:14px;font-weight:500;display:flex;justify-content:space-between}.acc .pbox h3 a{background:#eee;font-size:9px;font-weight:700;padding:5px 10px}
+.acc table{width:100%;border-collapse:collapse;font-size:11px}.acc th{text-align:left;font-weight:500;padding:8px 6px;border-top:2px solid #333;border-bottom:1px solid #ddd}.acc td{padding:10px 6px;border-bottom:1px solid #eee}.acc table.g th{background:#eee;border:0}
+.tip{background:#e6f7f7;border:1px solid #8fd6d8;padding:12px 14px;margin-bottom:18px;font-size:12px}.tip b{display:block;color:#1c9aa0;font-size:13px;margin-bottom:6px}
+.ofilt{background:#eee;border:1px solid #ccc;padding:16px 10px;display:flex;flex-wrap:wrap;gap:10px;font-size:10px;margin-bottom:22px}.ofilt span{display:block}.ofilt i{display:block;font-style:normal;background:#fff;border:1px solid #ddd;padding:6px 8px;margin-top:6px;min-width:118px}.ofilt button{background:#333;color:#fff;font-size:11px;font-weight:700;padding:8px 12px;margin-left:auto;align-self:flex-end}
+.otabs{display:flex}.otabs a{padding:16px 30px;background:#f3f3f3;color:var(--mute);font-size:13px}.otabs a.on{background:#fff;color:var(--ink);border:1px solid #e5e5e5;border-bottom:0}.obox{border:1px solid #e5e5e5;padding:22px 12px 40px}
+.pts{display:grid;grid-template-columns:1.300fr 1.300fr 1fr;gap:6px;margin-bottom:28px}.pts>div{border:1px solid #e5e5e5;border-top:3px solid var(--teal);padding:12px;text-align:center}.pts>div+div{border-top-color:#333}.pts>div+div+div{border-top-color:#aaa;text-align:left}.pts h5{margin:0 0 26px;font-size:10px}.pts .two{display:grid;grid-template-columns:1fr 1fr}.pts b{font-size:24px;font-weight:500;display:block;margin-bottom:10px}.pts small{font-size:11px}
+.ref{background:var(--bg2);padding:90px 0 60px}.ref .in{max-width:1000px;margin:0 auto;padding:0 24px}.ref h1{font-size:34px;margin:0 0 30px;line-height:1.300}.ref h1 span{display:block;color:#888}.ref p{font-size:16px;max-width:420px}.ref button{background:#333;color:#fff;font-size:18px;font-weight:500;padding:16px 60px;margin-top:26px}.ref .cardB{background:#fff;margin-top:100px;padding:36px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.05)}.ref .cardB h2{font-size:22px;margin:0 0 10px}
+.fv{max-width:1028px;margin:0 auto;padding:18px 24px 90px}.ftabs{display:flex;border-bottom:1px solid #ddd;margin:14px 0 20px}.ftabs a{padding:10px 12px;font-size:13px;position:relative}.ftabs a+a::before{content:"";position:absolute;left:0;top:13px;height:12px;width:1px;background:#ccc}.ftabs a.on{color:var(--teal);border-bottom:2px solid var(--teal);margin-bottom:-1px}
+.fv .cols2{display:grid;grid-template-columns:170px 1fr;gap:40px}.fside h5{margin:0 0 12px;font-size:12px;font-weight:500;padding-bottom:10px;border-bottom:2px solid #333}.fside a{display:block;font-size:11px;padding:4px 0}.fside a.on{color:var(--teal);font-weight:700}.fside .yr{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:9px 0;font-size:11px}
+.fbox{background:var(--bg2);border:1px solid #e8e8e8;padding:10px;font-size:11px;font-weight:500;margin:12px 0}.fbox div{display:grid;grid-template-columns:repeat(5,1fr);margin-top:8px}.fbox i{font-style:normal;font-weight:400;background:#fff;border:1px solid #ddd;padding:7px 8px}.nofav{text-align:center;padding:90px 0;border-top:1px solid #999;margin-top:12px;color:var(--sub)}.nofav b{display:block;font-size:20px;font-weight:500;color:var(--ink);margin:8px 0}
+.chat{max-width:1028px;margin:24px auto 60px;padding:0 24px}.chat .p{border:1px solid #eee;display:grid;grid-template-columns:340px 1fr;min-height:560px}.chat .l{border-right:1px solid #eee;padding:22px 20px}.chat h1{margin:0 0 22px;font-size:24px;font-weight:500;display:flex;justify-content:space-between}
+.chat .t{display:grid;grid-template-columns:1fr 1fr;text-align:center;border-bottom:1px solid #ddd;margin:0 -20px 18px}.chat .t a{padding:10px;font-size:13px;color:var(--sub)}.chat .t a.on{color:#1c8a8f;border-bottom:2px solid #1c8a8f;margin-bottom:-1px}.chat input{width:100%;border:1px solid #ddd;padding:11px 12px;font:inherit;font-size:12px;margin-bottom:18px}
+.crow2{display:flex;gap:12px;padding:12px 6px;cursor:pointer;border-radius:3px}.crow2.on,.crow2:hover{background:#f6f6f6}.crow2 .av{width:42px;height:42px;border-radius:50%;background:#333;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}.crow2 .av.b{background:#dde8fb;color:#3b6fd0}.crow2 span{flex:1;min-width:0;font-size:11px;color:var(--sub)}.crow2 span b{display:flex;justify-content:space-between;color:var(--ink);font-size:14px;font-weight:500}.crow2 span b small{font-size:9px;color:var(--mute);font-weight:400}.crow2 em{font-style:normal;background:#1c8a8f;color:#fff;font-size:9px;font-weight:700;border-radius:10px;padding:1px 8px;float:right}
+.chat .r{display:flex;flex-direction:column}.chat .r header{position:static;padding:18px 22px;font-size:16px;font-weight:500}.chat .ms{flex:1;padding:22px;display:flex;flex-direction:column;gap:12px;background:#fafafa}.bub{max-width:70%;background:#fff;border:1px solid #eee;border-radius:10px;padding:10px 14px;font-size:13px}.bub.me{align-self:flex-end;background:#e6f4f3;border-color:#cfe9e8}.bub small{display:block;font-size:10px;color:var(--mute);margin-top:4px}
+.chat form{display:flex;gap:8px;padding:14px 22px;border-top:1px solid #eee}.chat form input{margin:0}.chat form button{background:#333;color:#fff;padding:0 22px;font-weight:500}
+.smT{display:grid;grid-template-columns:300px 1fr;gap:40px;padding:36px 0 80px}.smT>div:first-child img{width:100%;border:1px solid #eee}.smT h2{margin:0 0 20px;font-size:26px;font-weight:500}
+</style>
+<main class="view" id="v-page"><div id="page"></div></main>
+<div class="coH"><a href="#bag">&#8249;&nbsp; Back to Shopping Bag</a><img src="img/logo.png" alt="FASHIONGO WHOLESALE"></div>
+<main class="view" id="v-checkout"><div class="cop"><h1>Review &amp; Place Order</h1><div class="bcols"><div id="coL"></div><aside id="coR"></aside></div></div></main>
+<main class="view" id="v-thanks"><div class="wrap"><div class="ty" id="ty"></div></div></main>
+<div class="ovl" id="ovl"><div class="mdl" role="dialog" aria-label="Placing your order"><button class="x" data-back aria-label="Close">&times;</button><h2>Placing your order…</h2><p id="mdlT"></p><button class="go" id="goBtn">Place Order</button><a class="bk" data-back>Go Back</a></div></div>
+
+<!-- ===== Footer ===== -->
+<style>
+footer{background:#f5f5f5;padding:56px 0 28px;font-size:13px}.fcols{display:grid;grid-template-columns:2fr 1.200fr 1fr 1.600fr 1.200fr;gap:24px}
+footer h5{margin:0 0 12px;font-size:13px;font-weight:500}footer li,footer p{list-style:none;margin:0 0 10px;color:var(--sub)}footer ul{margin:0;padding:0}footer .lg{height:22px;margin-bottom:20px}
+.ob{border:1px solid #333;padding:9px 14px;background:#fff;font-weight:500;margin-right:8px;display:inline-block}.legal{display:flex;gap:44px;margin-top:40px;font-size:11px;color:var(--sub);flex-wrap:wrap}.legal span:first-child{flex:1}
+</style>
+<footer><div class="wrap"><div class="fcols">
+  <div><img class="lg" src="img/logo_fg.png" alt="FASHIONGO"><h5 style="margin-bottom:2px">Customer Service</h5><p>info@fashiongo.net</p><h5 style="margin:16px 0 2px">Tech Support</h5><p>info@fashiongo.net</p><p style="margin-top:22px"><span class="ob">Sign Up to Shop</span><span class="ob">Sign Up to Sell</span></p></div>
+  <div><h5>Company</h5><ul><li>About Wholesale</li><li>Sell On FASHIONGO</li><li>Newsroom</li><li>Careers</li></ul></div>
+  <div><h5>Support</h5><ul><li>Contact Us</li><li>Help Center</li><li>Blog</li><li>Show Info</li></ul></div>
+  <div><h5>Services</h5><ul><li>Dynamic Net Terms</li><li>FG Free Shipping</li><li>Rewards Program</li><li>Style Match+</li><li>FASHIONGO WEEK</li><li>Buyer Referral Affiliate Program</li></ul></div>
+  <div><h5>Connect With Us</h5><p>Instagram · Facebook · YouTube · Pinterest</p><p><span class="ob" style="display:block;text-align:center;margin:0">Subscribe to Newsletter</span></p><h5 style="margin-top:18px">Download Our App</h5><p>App Store · Google Play</p></div>
+</div><div class="legal"><span>© 2002-2026 FASHIONGO.NET ALL RIGHTS RESERVED</span><span>Terms of Use</span><span>Buyer Services Agreement</span><span>Privacy Policy</span><span>Cookie Preferences</span><span>Do Not Sell My Personal Information</span></div></div></footer>
+
+<script>
+/* ---------- sample data (names, prices and vendors as seen on the live home on 2026-12-15) ---------- */
+const S3='FG Free Shipping $300+',S5='FG Free Shipping $500+',S1='FG Free Shipping $100+';
+const P=(img,price,name,vendor,o={})=>({id:img,img:'img/'+img+'.jpg',price,name,vendor,...o});
+const D={
+ rv:[P('rv1',11,'Cotton T-shirt Midi Dress','LOIT',{sw:['#222','#4a322b','#e3e3e0'],edit:1,excl:1,ship:S3,rate:'4.9',min:'No Min.',style:'LD0005'}),
+     P('rv2',25.95,'Burgundy Fine Knit Feather Hem Short Sleeve Top','Q2'),
+     P('rv3',22.32,'Womens Zip Up Hoodie Wide Leg Pants Two Piece Set','Aiwee Fashion',{colors:4,promo:'Up to 15% Off with promo',ship:S3}),
+     P('rv4',11.25,'Solid Activewear Fitted Top Biker Shorts Two Piece Set','Aiwee Fashion',{sw:['#111','#3b2623','#bbb','#1c2340'],promo:'Up to 15% Off with promo',ship:S3}),
+     P('rv5',19.90,'Scuba Striped Button Sweatshirts & Pants Set','ZENANA',{colors:5,ship:S5}),
+     P('rv6',18.90,'Estelle Scallop Halter Neck Sports Bra','91 Active',{colors:4})],
+ tp:[P('tp1',17.95,'Set','Top Fashion',{ship:S3}),P('tp2',42.99,'Polka Dot Side Jacket And Wide-leg Pants Set','1 Fashion',{ship:S3}),
+     P('tp3',16.40,'Cable Knit Fringe Sweater Vest','Forte',{was:20.50,off:20,ship:S3}),P('tp4',26.25,'Contrast Side Stripe High Neck Zip-up Set','5TH CULTURE',{ship:S3}),
+     P('tp5',17.90,'The Street-art Graffiti Mickey Tee','Divina Moda',{ship:S3}),P('tp6',17.75,'Polka Dot Stand Collar Zip-up Jacket','The Workshop Studio',{ship:S3})],
+ dr:[P('dr1',40.25,'Glitter Mesh 3/4 Balloon Sleeve A-line Dress','ARA USA',{ship:S3}),P('dr2',27,'Sequined Mesh Dress','Half Heart',{sw:['#2a1d18','#b98b4e','#8b6f66']}),
+     P('dr3',36,'Colorblock Knit Maxi Sweater Dress','Fancy Dream USA',{ship:S3}),P('dr4',15.95,'Sequin Ruched Mini Dress','Available',{ship:S3}),
+     P('dr5',59.75,'5003_xl Only','Ricarica'),P('dr6',19.75,'Lace Trim Velvet Mini Dress','Blanc Clothing',{sw:['#111','#3a1010','#1a1f3a']})],
+ st:[P('st1',31.71,'Solid Blazer Wide-leg Pants Suit','Metamorphosis Girl',{promo:'Up to 10% Off with promo'}),P('st2',27,'Striped Knit Sweater Top & Wide Leg Pants','LE LIS',{ship:S3}),
+     P('st3',35.95,'Striped Fuzzy Cardigan & Pants Set','rareraw',{ship:S3}),P('st4',25.94,'Women Leopard Print Stand Collar Set','Amour Distingue'),
+     P('st5',18,'2-piece Pants Set','Galita',{was:34.75,off:48}),P('st6',38.90,'Leopard Panther Patch Lounge Set','Divina Moda',{ship:S3})],
+ sp:[P('sp1',26.50,'Lace Edge Button Knit Top','Ruri & Ruda',{sw:['#5a1030','#667','#14204a'],edit:1,excl:1}),P('sp2',15,'Oversized Striped V-neck Pullover Sweater','LE LIS'),
+     P('sp3',11.95,'Solid Color Textured Drop Shoulder Sweatshirt','SHEWIN INC.',{to:13.25,sw:['#d8c9a8','#111','#1d2440','#5a3a2c','#1f5a34']}),P('sp4',29.75,'High Rise Side Buttons Double Pocket Jeans','VERVET by Flying Monkey'),
+     P('sp5',8.75,'Pearl Choker Necklace Jewelry Set','Wona Trading Inc.'),P('sp6',15,"Men's Modern Fit Heavyweight Vest",'Fashion Essentials Co.',{was:79.99,off:81})],
+ lp:[P('lp1',25.50,'Solid Jumpsuit','Flying Tomato',{promo:'Up to 15% Off with promo',ship:S3}),P('lp2',18.90,'Raised Rib Striped Pullover & Pants Set','ZENANA',{ship:S5}),
+     P('lp3',28.75,'Bandage Sleeveless Halter Mini Dress','TRESSER',{ship:S3}),P('lp4',23.11,'Leopard Print Knit Lounge Set','Aiwee Fashion',{promo:'Up to 15% Off with promo',ship:S3}),
+     P('lp5',24.50,'Black Satin Ombre Fringe Halter Dress','Skylar Rose',{ship:S3}),P('lp6',19,'Polka Dot Stripe Zip-up Jacket Top','Julia by Love J',{promo:'Up to 5% Off with promo',ship:S3})]
+};
+const V=(img,name,min,ship)=>({img:'img/'+img+'.jpg',name,min,ship});
+const VEN={
+ vl:[V('vl1','Vibrant M.i.U','$100 minimum',S3),V('vl2','Core In Fashion','$80 minimum'),V('vl3','1 Fashion','No minimum',S3),V('vl4','SHEWIN INC.','$99 minimum'),V('vl5','Hite Jeans','$50 minimum',S3)],
+ fv:[V('fv1','Denim Zone','No minimum',S3),V('fv2','Bella K','$100 minimum',S1),V('fv3','Le Reussi','$300 minimum',S3),V('fv4','Hailey apparel','$90 minimum',S3),V('fv5','ART BOX','$50 minimum',S1)],
+ ev:[V('ev1','NELCO FASHION','No minimum'),V('ev2','Duulce','$100 minimum',S3),V('ev3','CIEN','$50 minimum'),V('ev4','La Diosa','No minimum',S3),V('ev5','Hem & Thread','$60 minimum',S3)],
+ hg:[V('hg1','E.F.L.A','$200 minimum',S3),V('hg2','Sweet Water Decor','$150 minimum'),V('hg3','Lyza Jewels','$100 minimum',S1),V('hg4','Barrel Down South','$150 minimum'),V('hg5','Berry Mellow','No minimum',S3)]
+};
+const CATS=['Jackets','Loungewear Sets','Mittens','Puffer','Socks','Sweater Dresses','Vests','Sweatshirts'];
+const ALL=Object.values(D).flat(), byId=Object.fromEntries(ALL.map(p=>[p.id,p]));
+const VMIN={'Aiwee Fashion':129,'Q2':50}, VSHIP=v=>v==='Q2'?100:300;
+const $=s=>document.querySelector(s), money=n=>'$'+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const HEART='<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 20s-7-4.600-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.400-7 10-7 10z"/></svg>';
+
+/* ---------- state ---------- */
+const st={cat:'Dresses',parent:"Women's Apparel",item:'rv1',fav:new Set(),filters:new Set(),sort:'f',
+  sel:new Set(),placed:null,
+  bag:[{id:'rv4',color:'Light Gray ONF550700-1011',pack:'Open-pack (S–2XL)',qty:'5 qty',amt:56.25},
+       {id:'rv2',color:'BURGUNDY',pack:'Open-pack (One Size)',qty:'1 qty',amt:25.95},
+       {id:'sp1',color:'NAVY',pack:'Prepack · S-M-L / 2-2-2',qty:'1 pack',amt:119.25,was:159,deal:'25% OFF ends in 5 days'},
+       {id:'sp6',color:'Black',pack:'Open-pack (S–5XL)',qty:'6 qty',amt:90,was:479.94}]};
+
+/* ---------- product + vendor cards ---------- */
+function card(p,plp,i){
+  const pr=(p.off?`<span class="off">${p.off}%</span>`:'')+money(p.price)+(p.to?' – '+money(p.to):'')+(p.was?`<s>${money(p.was)}</s>`:'');
+  return `<div class="pc" data-item="${p.id}"><div class="im"><img src="${p.img}" alt="${p.name}" loading="lazy"></div>
+  <button class="heart ${st.fav.has(p.id)?'on':''}" data-fav="${p.id}" aria-label="Save ${p.name}">${HEART}</button>
+  ${plp&&i<5?'<div class="spn">Sponsored</div>':''}<div class="pr">${pr}</div><div class="nm">${p.name}</div>
+  ${p.colors?`<div class="cl">${p.colors} colors available</div>`:''}${p.sw?`<div class="sw">${p.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`:''}
+  <a class="vd">${p.vendor}</a>${p.edit?'<span class="tag">EDIT</span>':''}${plp&&p.excl?'<span class="tag">FG EXCLUSIVE</span>':''}
+  ${plp?`<div class="rt">★ ${p.rate||'4.8'} · ${p.min||'No Min.'}</div>`:''}${p.promo?`<div class="pm">${p.promo}</div>`:''}${p.ship?`<div class="sh">${p.ship}</div>`:''}</div>`;
+}
+const vcard=v=>`<div class="vc" data-cat="${v.name}"><img src="${v.img}" alt="${v.name}" loading="lazy"><b>${v.name}</b><span>${v.min}</span>${v.ship?`<div class="shp">${v.ship}</div>`:''}</div>`;
+const prow=(t,k,ai,cat)=>`<section class="sec"><h2 class="serif"><span>${ai?'<span class="cur" style="font-family:Roboto,sans-serif">Curated by <b>AI</b></span>':''}${t}</span>${cat!==0?`<a data-cat="${cat||t}">View All</a>`:''}</h2><div class="grid6">${D[k].map(p=>card(p)).join('')}</div></section>`;
+const vrow=(t,k,ai)=>`<section class="sec"><h2 class="serif"><span>${ai?'<span class="cur" style="font-family:Roboto,sans-serif">Curated by <b>AI</b></span>':''}${t}</span></h2><div class="rowwrap"><span class="arr l">&#8249;</span><div class="grid5">${VEN[k].map(vcard).join('')}</div><span class="arr r">&#8250;</span></div></section>`;
+
+function renderHome(){
+  $('#heroP').innerHTML=[1,2,3,4,5,6].map(i=>`<img src="img/hero_p${i}.jpg" alt="GLAM style ${i}" data-vendor="GLAM">`).join('');
+  $('#vtabs').innerHTML=['Peach Love California','Wishlist','day + moon','On Blue','BiBi','Vine & Love','LE LIS','GLAM'].map(v=>`<a class="${v==='GLAM'?'on':''}">${v}</a>`).join('');
+  $('#homeA').innerHTML=prow('Recently Viewed','rv',0,'Recently Viewed');
+  $('#spotG').innerHTML=[1,2,3,4].map(i=>`<div data-cat="Jodifl"><img src="img/spot${i}.jpg" alt="Jodifl style ${i}"></div>`).join('');
+  $('#homeB').innerHTML=prow('Top Picks for You','tp',1)+vrow("Vendors You'll Love to Shop",'vl',1)+prow('Dresses','dr',1)+prow('Sets','st',1)+prow('Sponsored Recommendations','sp',0,0)+prow('Local Picks: Trending Near You','lp',1,0)+vrow('FG Free Shipping Vendors','fv')
+   +`<section class="sec"><h2 class="serif">Recommended Trending Categories</h2><div class="rowwrap"><span class="arr l">&#8249;</span><div class="cats">${CATS.map((c,i)=>`<a data-cat="${c}"><img src="img/cat${i+1}.jpg" alt="">${c}</a>`).join('')}</div><span class="arr r">&#8250;</span></div></section>`
+   +vrow('FASHIONGO Exclusive Vendors','ev')+vrow('Hidden Gem Vendors','hg');
+}
+
+/* ---------- catalog ---------- */
+function renderCatalog(){
+  const c=st.cat, par=st.parent;
+  $('#bandT').textContent=par||c;
+  $('#crumb').innerHTML=`<a href="#home">Home</a><i>›</i>`+(par?`<a>Shop by Category</a><i>›</i><a data-cat="${par}">${par}</a><i>›</i>${c}`:c);
+  const t=c;
+  let list=[...D.dr,...D.rv,...D.sp,...D.lp,...D.st,...D.tp];
+  if(st.filters.has('ship'))list=list.filter(p=>p.ship); if(st.filters.has('promo'))list=list.filter(p=>p.promo||p.off); if(st.filters.has('excl'))list=list.filter(p=>p.excl);
+  if(st.sort==='lo')list.sort((a,b)=>a.price-b.price); if(st.sort==='hi')list.sort((a,b)=>b.price-a.price); if(st.sort==='n')list.reverse();
+  $('#plpT').textContent=t.trim(); $('#plpN').textContent=(st.filters.size?list.length:'378,902')+' items';
+  $('#plpG').innerHTML=list.map((p,i)=>card(p,1,st.sort==='f'&&!st.filters.size?i:9)).join('')||'<p class="empty">No items match these filters.</p>';
+  document.querySelectorAll('#fbar [data-f]').forEach(b=>b.classList.toggle('on',st.filters.has(b.dataset.f)));
+}
+
+/* ---------- item ---------- */
+const COLORS=[['Black','#222'],['Dark Chocolate','#4a322b'],['Light Heather Grey','#e3e3e0']]; let packs=[0,0,0];
+function renderItem(){
+  const p=byId[st.item]||ALL[0], loit=p.id==='rv1', bg=(src,pos,size)=>`style="background-image:url(${src});background-position:${pos||'center top'};background-size:${size||'cover'}"`;
+  const total=packs.reduce((a,b)=>a+b,0)*6*p.price;
+  $('#pdp').innerHTML=`<div class="crumb">Home &gt; Women's Apparel &gt; Dresses &gt; ${p.style||p.id.toUpperCase()+'001'}</div>
+  <div class="vstrip"><div class="lg">${p.vendor.split(' ')[0].toUpperCase().slice(0,8)}</div><div class="in"><b>${p.vendor}</b>${p.excl?'<span class="tag" style="background:#333;color:#fff">FG EXCLUSIVE</span>':''}${p.edit?'<span class="tag" style="background:#333;color:#fff">EDIT</span>':''}
+   <p>★ <b style="font-size:12px;font-weight:700">${p.rate||'4.8'}</b> · Order Processing Time <b style="font-size:12px;font-weight:700">0.88</b> days · Free Returns on First Order · ${p.min||'No minimum'}</p></div><div class="ac"><span>♡<br>Follow</span><span>☰<br>Chat</span></div></div>
+  <div class="cols"><div><div class="gal"><div class="two"><div class="ph" ${bg(loit?'img/pdp_a.jpg':p.img)}></div><div class="ph" ${loit?bg('img/pdp_b.jpg'):bg(p.img,'50% 35%','230%')}></div></div>
+   <div class="three">${loit?[1,2,3].map(i=>`<div class="ph" ${bg('img/pdp_t'+i+'.jpg')}></div>`).join(''):`<div class="ph" ${bg(p.img,'50% 85%','200%')}></div><div class="ph" ${bg(p.img)}></div><div class="ph" ${bg(p.img,'50% 10%','260%')}></div>`}<span class="more">Show 12 photos</span></div></div>
+   <div class="editB"><i>THE EDIT</i><span><b>THE EDIT</b> by FASHIONGO<small>Our hands-on approach with trusted partners to deliver your next bestseller</small></span></div>
+   <div class="det"><h3>Details</h3><dl><dt>Fabric</dt><dd>100% Cotton</dd><dt>Made In</dt><dd>Vietnam</dd></dl><p>${p.name}
+
+- Pockets
+- Premium Cotton
+- Crew Neckline
+
+Size &amp; Fit:
+- Model is 5'9" and wearing size S
+- Measurements taken from size S</p></div></div>
+  <div class="buy"><h1>${p.name}</h1><div class="sty">${p.style||p.id.toUpperCase()+'001'} ⧉ <b>Bestseller!</b></div><div class="price">${money(p.price)}</div>
+   <div class="lbl"><span><b>Prepack</b>6 per pack</span><span style="font-size:12px;color:var(--sub)">Plus ↗</span></div><div class="pack"><b>Size</b> S-M-L / <b>Pack</b> 2-2-2</div>
+   <div class="chd">Color<span><input type="checkbox"> Quick Fill <input class="qty" value="1" aria-label="Quick fill quantity"></span></div>
+   ${COLORS.map((c,i)=>`<div class="crow"><span class="dot" style="background:${c[1]}"></span><span class="nm">${c[0]}<small>● In Stock</small></span><button data-q="${i},-1" aria-label="Fewer ${c[0]} packs">−</button><input class="qty" value="${packs[i]}" data-qi="${i}" aria-label="${c[0]} packs"><button data-q="${i},1" aria-label="More ${c[0]} packs">+</button></div>`).join('')}
+   <div class="addrow"><button class="addb" id="addb">Add to Bag &nbsp;·&nbsp; ${money(total)}</button><button class="fav">♡<br>302</button></div>
+   <div class="perk" style="color:var(--ship)">⛟ FG Free Shipping on order <b style="color:var(--ship)">$300+</b></div><div class="perk">◎ Ships from <b style="color:var(--ink)">LOS ANGELES, CA</b></div><div class="perk">Ⓡ Earn <b>${(total/100).toFixed(2)}</b> reward points + up to <b>0.00</b> points for reviews</div></div></div>`;
+}
+function addToBag(){
+  const p=byId[st.item]; let n=0;
+  packs.forEach((q,i)=>{if(q>0){n++;const ex=st.bag.find(b=>b.id===p.id&&b.color===COLORS[i][0]);if(ex){ex.n+=q;ex.qty=ex.n+' pack'+(ex.n>1?'s':'');ex.amt+=q*6*p.price}else st.bag.push({id:p.id,color:COLORS[i][0],pack:'Prepack · S-M-L / 2-2-2',n:q,qty:q+' pack'+(q>1?'s':''),amt:q*6*p.price})}});
+  const b=$('#addb'); if(!n){b.textContent='Select a quantity first';setTimeout(renderItem,1400);return}
+  packs=[0,0,0];renderBag();renderItem();$('#addb').textContent='Added to Bag ✓';setTimeout(()=>{if(location.hash==='#item')renderItem()},1600);
+}
+
+/* ---------- bag ---------- */
+function groups(){const g={};st.bag.forEach(b=>{const v=byId[b.id].vendor;(g[v]=g[v]||[]).push(b)});
+  return Object.keys(g).map(v=>{const t=g[v].reduce((a,b)=>a+b.amt,0),was=g[v].reduce((a,b)=>a+(b.was||b.amt),0),min=VMIN[v]||0;return{v,items:g[v],t,was,min,ok:t>=min,deal:g[v].some(b=>b.deal)}})}
+const picked=()=>groups().filter(g=>g.ok&&st.sel.has(g.v));
+function summary(gs,btn){const sub=gs.reduce((a,g)=>a+g.was,0),tot=gs.reduce((a,g)=>a+g.t,0);
+  return `<div class="sum">${btn}<div class="r"><span>Subtotal</span><b>${money(sub)}</b></div>${sub>tot?`<div class="r"><span>You saved ⓘ</span><span class="sv">−${money(sub-tot)}</span></div>`:''}<div class="r T"><span>Total</span><span>${money(tot)}</span></div></div>`}
+function details(gs,terms){return gs.length?`<div class="sum od"><h4><span>Order details · ${gs.length} vendor${gs.length>1?'s':''}</span><span>⌃</span></h4>${gs.map(g=>`<div class="v"><div><span>${g.v}</span><span>${money(g.t)}</span></div><div><span>Item amount</span><span>${money(g.was)}</span></div>${g.was>g.t?`<div><span>${g.deal?'Collection discount':'Sale discount'}</span><span style="color:var(--sale)">−${money(g.was-g.t)}</span></div>`:''}<div><span>Shipping cost ⓘ</span><span>Shipping fees apply</span></div></div>`).join('')}${terms?'<p class="terms">By placing this order, you agree to FASHIONGO\'s <u>Terms of Use</u> and <u>Payment Terms of Use</u>, and you certify that all items are purchased for resale.</p>':''}</div>`:''}
+function renderBag(){
+  const gs=groups(), ok=gs.filter(g=>g.ok); [...st.sel].forEach(v=>{if(!ok.some(g=>g.v===v))st.sel.delete(v)}); const sel=picked();
+  $('#bagBadge').textContent=gs.length; $('#bagBadge').style.display=gs.length?'':'none'; $('#bagV').textContent='· '+gs.length+' vendor'+(gs.length===1?'':'s');
+  $('#selCk').classList.toggle('on',sel.length>0); $('#selT').textContent=sel.length?sel.length+' selected':'Select all';
+  $('#bagL').innerHTML=gs.map(g=>{const sh=VSHIP(g.v),away=Math.max(0,sh-g.t);
+   return `<div class="vg"><div class="vgh"><span class="ck ${g.ok?(st.sel.has(g.v)?'on':''):'off'}" ${g.ok?`data-sel="${g.v}"`:''}></span><b>${g.v}</b><span>${g.min?'Minimum $'+g.min+(g.ok?'':' · Add '+money(g.min-g.t)+' more to check out ›'):''}</span><span class="sp"></span><button class="cov" ${g.ok?`data-one="${g.v}"`:'disabled'}>Checkout This Vendor</button><span style="font-size:18px;letter-spacing:1px;margin-left:10px">···</span></div>
+   <div class="vgp">🏷 15% Off $1599+ Orders · <u>Add more to unlock</u> ›</div>
+   ${g.items.map(b=>{const p=byId[b.id];return `<div class="li"><img src="${p.img}" alt="" data-item="${p.id}"><div class="t"><b>${p.name}</b><span>${b.color} · ${b.pack} · ${b.qty}</span></div><div class="p"><div>${b.deal?`<span class="dl">${b.deal}</span>`:''}${b.was?`<s>${money(b.was)}</s>`:''}<b>${money(b.amt)}</b></div><a>Save for later</a><a>✎ Edit</a></div></div>`}).join('')}
+   <div class="fsb">⛟ <span>${away?`<b>${money(away)}</b> away from FG Free Shipping`:'<b>FG Free Shipping</b> unlocked'}</span><span class="bar"><i style="width:${Math.min(100,g.t/sh*100)}%"></i></span><span class="sp"></span><a data-cat="${g.v}">Add More ＋</a></div>
+   <div class="tot"><span>Total amount</span><b>${g.was>g.t?`<s style="font-size:11px;color:var(--mute);font-weight:400;margin-right:6px">${money(g.was)}</s>`:''}${money(g.t)}</b></div></div>`}).join('')||'<p class="empty">Your shopping bag is empty.</p>';
+  $('#bagR').innerHTML=summary(sel,`<button class="cko ${sel.length?'rdy':''}" id="cko">Checkout ${sel.length} Vendor${sel.length===1?'':'s'}</button>`)
+   +'<div class="sum"><div class="r b">Promotions<span>1 vendor</span></div><div class="r b">FG Coupons<span>Enter a code</span></div></div>'+details(sel)
+   +'<div class="dnt"><span><b>Dynamic Net Terms</b><small>Buy now, pay later · No fees, no interest</small></span><a>Apply Now</a></div>';
+}
+
+/* ---------- checkout (review & place order) ---------- */
+function renderCheckout(){
+  const gs=picked(), n=gs.length;
+  $('#coL').innerHTML=`<div class="info">● You're placing <b>${n} order${n>1?'s':''}</b>. Each vendor processes and ships separately.</div>
+  <div class="box"><h3>Shipping &amp; payment</h3>
+   <div class="fr"><span>Ship to</span><b>Sample Boutique · 123 SAMPLE ST, LOS ANGELES, CA 90015, UNITED STATES</b><small>Change address ⌄</small></div>
+   <div class="fr"><span>Shipping method</span><span><b>${n>1?n+' vendors':gs[0].v}</b> · <b>Standard shipping</b></span><small>More options ⌄</small></div>
+   <div class="fr" style="padding-bottom:0"><span>Payment method<span class="fgpay">FG PAY</span></span><span><b>Credit card</b><br><span style="color:var(--sub)">VISA ending in 4242 (sample card)</span>
+     <div class="card"><span class="rd"></span>Credit card<div>VISA ending in 4242 (sample card)</div></div>
+     <div class="dntB"><b>You can also pay with Dynamic Net Terms</b>Apply today and claim your credit to purchase more. With multiple term options for you to qualify for - Net <b style="display:inline;color:inherit;font-size:12px;font-weight:700">60, 45, or 30</b>, you have an increased chance of being approved.<u>Learn more</u></div>
+     <p style="margin:16px 0 0;font-size:13px">＋ Add New Card</p></span><small>⌃</small></div></div>
+  <div class="box"><h3 style="border:0;padding:0;margin-bottom:16px">Your orders · ${n} vendor${n>1?'s':''}</h3>${gs.map(g=>`<div class="or" style="border-top:1px solid #eee;padding-top:16px"><b>${g.v}</b><span><b>${g.items.length} item${g.items.length>1?'s':''}</b> <span style="color:var(--sub)">· Standard shipping</span><br>${g.items.map(b=>`<img src="${byId[b.id].img}" alt="">`).join('')}</span><span class="a">${g.was>g.t?`<small>−${money(g.was-g.t)}</small>`:''}${money(g.t)} ⌄</span></div>`).join('')}</div>`;
+  $('#coR').innerHTML=summary(gs,'<button class="po" id="po">Place Order</button>')+details(gs,1);
+}
+let tick=null;
+function openPlace(){const n=picked().length, T=10000, t0=Date.now(); $('#mdlT').innerHTML=`You're placing <b>${n} order${n>1?'s':''}</b>.<br>Select Go back within 10 seconds to make changes.`; $('#ovl').classList.add('on');
+  const step=()=>{const e=Date.now()-t0, pc=Math.min(100,e/T*100), left=Math.max(0,Math.ceil((T-e)/1000)); $('#goBtn').style.background=`linear-gradient(90deg,#999 ${pc}%,#333 ${pc}%)`; $('#goBtn').textContent=`Place Order (0:${String(left).padStart(2,'0')})`; if(e>=T)place()}; step(); tick=setInterval(step,100)}
+function closePlace(){clearInterval(tick);$('#ovl').classList.remove('on')}
+function place(){closePlace(); const gs=picked(); if(!gs.length)return; st.placed=gs.map((g,i)=>({...g,no:g.v.replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase()+'30409F17F'+(6+i)})); st.placed.forEach(g=>st.orders.unshift({v:g.v,no:g.no,t:g.t,imgs:g.items.map(b=>byId[b.id].img)})); st.bag=st.bag.filter(b=>!st.sel.has(byId[b.id].vendor)); st.sel.clear(); renderBag(); location.hash='thanks'}
+function renderThanks(){const gs=st.placed||[], n=gs.length, tot=gs.reduce((a,g)=>a+g.t,0);
+  $('#ty').innerHTML=`<div class="okc"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1c9aa0" stroke-width="2"><path d="m4 12.500 5 5L20 6"/></svg></div><h1>Thank you for your order!</h1><p>A confirmation email is on its way.</p><p>You placed <b>${n} order${n>1?'s':''}</b>.</p>
+  <div class="box"><h3><span>Your orders <small>· ${n} vendor${n>1?'s':''}</small></span><b>${money(tot)}</b></h3>${gs.map(g=>`<div class="tv"><img src="${byId[g.items[0].id].img}" alt=""><span><b>${g.v}</b><small>Order no: <u>${g.no}</u> &nbsp; Print</small></span><i>${money(g.t)}</i></div>`).join('')}</div>
+  <div class="dn"><em>DYNAMIC NET TERMS</em><b>Stock now. Pay 60, 45, or 30 days later.</b>No fees, no interest · Up to 6× higher approval rate · Split payment with your card<br><a>Get Dynamic Net Terms</a></div>
+  <button class="ks" id="ks">Keep Shopping</button>`}
+
+/* ---------- header behaviour ---------- */
+const NOTES=['FG FREE SHIPPING for Everyone– On Orders over $300 | Detail','Accessories and Jewelry Vendors Ship Free at $100 | Detail','Earn up to $600 - Become a FASHIONGO Buyer Referral Affiliate! | Detail']; let ni=0;
+function promoStep(d){ni=(ni+d+NOTES.length)%NOTES.length;$('#promoMsg').textContent=NOTES[ni]} promoStep(0); setInterval(()=>promoStep(1),5000);
+$('#megaL').innerHTML=["Women's Apparel",'Shoes','Bags','Jewelry','Accessories','Beauty','Men','Kids & Baby','Home','Lifestyle','Retailer Supplies'].map(c=>`<li><a data-cat="${c}">${c}</a></li>`).join('')+'<li class="ft">Featured</li><li><a data-cat="Kelly\'s Cut">Kelly\'s Cut</a></li><li><a data-cat="Sale">Sale</a></li>';
+$('#megaR').innerHTML=['Activewear','Dresses','Intimates & Shapewear','Jeans & Denim','Jumpsuits & Rompers','Outerwear','Pajamas & Loungewear','Pants','Sets','Shorts','Skirts','Sweaters & Cardigans','Swimwear & Cover-Ups','Tops','Special Occasions'].map(c=>`<li><a data-sub="${c}">${c}</a></li>`).join('')+'<li><a data-cat="Women\'s Apparel">All Women\'s Apparel</a></li>';
+$('#recent').innerHTML=['leopard top','baseball tee 3/4 …','flannel shirt','hoodie','Skirt Set','Balloon Pants','maxi dresses','dress','sweater'].map(t=>`<a class="chip" data-cat="${t}">${t}<i>×</i></a>`).join('');
+const TREND=['Heart Sweater','Jumpsuit','Mardi Gras','Velvet Dress','Sequins','Plus Size Set','Fringe Dress'];
+$('#trend').innerHTML=TREND.map((t,i)=>`<a class="chip ${i?'':'on'}" data-cat="${t}">${t}</a>`).join('');
+$('#trendThumbs').innerHTML=['sp2','tp3','lp4'].map(i=>`<img src="img/${i}.jpg" alt="" data-item="${i}">`).join('');
+const closeAll=()=>{['#mega','#acct','#sdrop','#scrim'].forEach(s=>$(s).classList.remove('on'))};
+const mega=on=>{const m=$('#mega');m.classList.toggle('on',on);$('#scrim').classList.toggle('on',on);if(on)m.style.height=Math.max(0,innerHeight-m.getBoundingClientRect().top)+'px'}; // panel runs to the bottom of the window, like live
+$('#shopBtn').addEventListener('mouseenter',()=>mega(true)); $('#shopBtn').addEventListener('click',()=>mega(!$('#mega').classList.contains('on')));
+$('#mega').addEventListener('mouseleave',()=>mega(false)); $('#scrim').addEventListener('click',closeAll);
+$('#avatarBtn').addEventListener('click',e=>{e.stopPropagation();const o=$('#acct').classList.contains('on');closeAll();$('#acct').classList.toggle('on',!o)});
+$('#q').addEventListener('focus',()=>{closeAll();$('#sdrop').classList.add('on')});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){goCat(e.target.value||e.target.placeholder);e.target.blur()}if(e.key==='Escape'){closeAll();e.target.blur()}});
+
+/* ---------- GNB, account, chat, wishlist and image-search pages ---------- */
+st.pg={newTab:0,newPill:0,bestTab:0,bestPill:0,venTab:0,venPill:-1,wishTab:0,chat:-1,acct:'Account Info',land:"Women's Apparel",upload:null}; st.orders=[];
+const MIX=[...D.st,...D.tp,...D.lp,...D.sp,...D.dr,...D.rv], rot=(a,n)=>a.slice(n%a.length).concat(a.slice(0,n%a.length));
+const band=(t,tabs,key,thumbs)=>`<div class="band c"><div class="inner"><div class="crumb"><a href="#home">Home</a><i>›</i>${t.replace('Browse ','')}</div><h1 class="serif">${t}</h1><div class="tabc ${thumbs?'':'nt'}" style="grid-template-columns:repeat(${tabs.length},1fr);${tabs.length<4?'max-width:930px':''}">${tabs.map((x,i)=>`<a class="${st.pg[key]===i?'on':''}" data-set="${key}:${i}">${thumbs?`<img src="img/${thumbs[i]}.jpg" alt="">`:''}<span>${x}</span></a>`).join('')}</div></div></div>`;
+const pills=(arr,key)=>`<div class="pills">${arr.map((x,i)=>`<a class="${st.pg[key]===i?'on':''}" data-set="${key}:${i}">${x}</a>`).join('')}</div>`;
+const fbar=()=>`<div class="fbar" style="position:static"><button class="pill">☰ All Filters</button><button class="pill">FG Exclusive</button><button class="pill">FG Free Shipping</button><span class="sp"></span><button class="pill">♡ My Favorite Vendors</button><select aria-label="Sort"><option>Sort by Featured</option></select></div>`;
+const PAGES={
+ 'new-in'(){const T=['Items For You','Favorite Vendors','Just Dropped','New Vendors'];
+  return band('New In',T,'newTab',['tp4','st4','sp5','lp6'])+`<div class="inner"><h2 class="pgH">${T[st.pg.newTab]}</h2>${pills(['All','Dresses','Sets','Tops','Sweaters & Cardigans','Outerwear'],'newPill')}${fbar()}<div class="grid5p">${rot(st.pg.newPill===1?D.dr.concat(D.lp):st.pg.newPill===2?D.st.concat(D.tp):MIX,st.pg.newTab*7).map(p=>card(p,1,9)).join('')}</div></div>`},
+ 'bestsellers'(){const T=['Trending','Steady','Most Reordered'], mv=[0,0,2,1,6,3,13,5,0,16];
+  return band('Bestsellers',T,'bestTab',['rv5','tp4','lp6'])+`<div class="inner"><h2 class="pgH">${T[st.pg.bestTab]}${st.pg.bestTab?'':'<small>Rising fast this week</small>'}</h2>${pills(['All',"Women's Apparel ⌄",'Shoes','Bags','Jewelry','Accessories','Beauty','Men','Kids & Baby','Others'],'bestPill')}<div class="grid5p">${rot(MIX,st.pg.bestTab*5+st.pg.bestPill*3).slice(0,30).map((p,i)=>card(p,1,9).replace('<div class="im">',`<span class="rank">${i+1}</span>${mv[i]?`<span class="mv">▲${mv[i]}</span>`:''}<div class="im">`)).join('')}</div></div>`},
+ 'category'(){const c=st.pg.land, subs=['Activewear','Dresses','Intimates & Shapewear','Jeans & Denim','Jumpsuits & Rompers','Outerwear','Pajamas & Loungewear'];
+  return `<div class="band"><div class="inner"><div class="crumb"><a href="#home">Home</a><i>›</i>${c}</div><h1 class="serif">${c}</h1></div></div><div class="landT"><div class="inner rowwrap"><span class="arr l">&#8249;</span><div class="g">${subs.map((x,i)=>`<a data-sub="${x}"><img src="img/land${i+1}.jpg" alt="">${x}</a>`).join('')}</div><span class="arr r">&#8250;</span></div></div><div class="inner" style="padding-bottom:70px">${prow('Top Picks for You','tp',1,c)}${prow('Dresses','dr',1)}${prow('Sets','st',1)}</div>`},
+ 'clearance'(){return `<div style="background:var(--bg2)">${curHead('Last Call for This Year\'s Final Deals','Stock your boutique with statement knits, cold-weather layers, and holiday party styles at 20%+ off.',5*86400+6*3600+35*60)}</div><div class="curB"><img src="img/promo.jpg" alt="Year-End Clearance"><div class="story"><span><small>THE LAST SALE OF THE YEAR</small><h3 class="serif">Restock Your Boutique at 20%+ Off</h3><p>Shop statement knits, cold-weather layers, and holiday party styles to round out your winter assortment. Explore the final deals of the year through December 20.</p></span></div>${curSec('Best Finds Under $10',['sp2','lp2'],'#8c1616',rot(MIX,3).map(p=>({...p,was:p.price,price:+(p.price/2).toFixed(2),off:50})))}</div>`},
+ 'blu-pepper'(){return `<div style="background:#edf2fd">${curHead('10% off all orders – until 12/16','& FG Free Shipping on $300+ orders!',86400+6*3600+35*60)}</div><div class="curB"><img src="img/blu.jpg" alt="Blu Pepper"><div class="story" style="background:#edf2fd"><span><small>BRAND STORY</small><h3 class="serif">Fall in Love with Blu Pepper</h3><p>Youthful, flirty, and a little vintage. Since 2010, Blu Pepper has brought boho-inspired styles at consumer-conscious prices, with fresh new arrivals every week for retailers and boutiques.</p></span><u data-cat="Blu Pepper ">Shop Blu Pepper</u></div>${curSec('Just In',['lp1','lp1'],'',rot(MIX,11).map(p=>({...p,vendor:'Blu Pepper',promo:'Up to 10% Off with promo',ship:S3,was:0,off:0})))}</div>`},
+ 'vendors'(){const all=[...VEN.vl,...VEN.ev,...VEN.fv,...VEN.hg], cats=["Women's Apparel",'Shoes','Bags','Jewelry','Accessories','Beauty','Men','Kids & Baby','Home','Lifestyle','Retailer Supplies'];
+  return band('Browse Vendors',['Vendors For You','New','FG Exclusive','A-Z'],'venTab')+`<div class="inner" style="padding-top:34px">${pills(cats,'venPill')}<div class="vfilt"><span><i></i>FG Free Shipping</span><span><i></i>Rewards</span><span><i></i>Vendor Promotions</span><span><i></i>My Favorite</span><span class="sp"></span>Sort by <select aria-label="Sort vendors"><option>Featured</option></select></div><div class="vgrid">${(st.pg.venTab===3?[...all].sort((a,b)=>a.name.localeCompare(b.name)):rot(all,st.pg.venTab*5)).map((v,i)=>`<div class="vcard" data-cat="${v.name}"><img src="${v.img}" alt="${v.name}"><div class="th">${rot(MIX,i*4).slice(0,4).map(p=>`<img src="${p.img}" alt="">`).join('')}</div><b>${v.name}</b>${st.pg.venTab===2||i%3===0?'<span class="tag" style="background:#333;color:#fff">FG EXCLUSIVE</span>':''}<p>★ <b style="font-size:12px">${(4.9-i%4*.07).toFixed(2)}</b> (${900+i*137}) · ${v.min.replace(' minimum',' Min.')}</p><p>Women's Apparel</p>${v.ship?`<p class="shp">⛟ ${v.ship}</p>`:''}</div>`).join('')}</div></div>`},
+ 'the-edit'(){const P=[['LOIT','Everyday Comfort'],['E.F.L.A','Simply Modern'],['Ruri & Ruda','Effortlessly Free'],['BLEUX','Holds Its Shape']], C=[['[Clearance Sale] Ruri Ruda 25%','Ruri & Ruda','25% Off','ends in 5 days',0],['[Clearance Sale] EFLA KNITS','E.F.L.A','20% Off','ends in 5 days',6],['[Clearance Sale] LOIT Sale','LOIT','30% Off','',14]];
+  return `<div class="edH"><h1><small>THE</small>EDIT<span><i>by</i>FASHIONGO</span></h1><p>Our hands-on approach with trusted partners. Available only on FASHIONGO</p></div><div class="edP">${P.map((p,i)=>`<a data-cat="${p[0]}"><img src="img/edit${i+1}.jpg" alt="${p[0]}, ${p[1]}"></a>`).join('')}</div>
+  <div class="inner"><section class="sec"><h2 class="serif">CLEARANCE SALE</h2><div class="rowwrap"><span class="arr l">&#8249;</span><div class="coll">${C.map(c=>`<a data-cat="${c[0]}"><div class="q">${rot(MIX,c[4]).slice(0,4).map(p=>`<img src="${p.img}" alt="">`).join('')}</div>${c[0]}<small>by <b>${c[1]}</b></small><em>${c[2]}</em><span style="font-size:12px">${c[3]}</span></a>`).join('')}</div><span class="arr r">&#8250;</span></div></section></div>
+  <div class="vfeat"><div class="inner"><div class="top"><span><h2 class="serif">Ruri &amp; Ruda</h2><p>★ <b>5</b> (10) · Order Processing Time <b>0.96</b> days · <b>$50</b> Minimum</p><p class="shp">⛟ FG Free Shipping $300+</p></span><blockquote>RURI &amp; RUDA blends natural textures and fluid silhouettes for effortless self-expression.</blockquote><u data-cat="Ruri & Ruda" style="font-size:12px;font-weight:500;cursor:pointer">Visit Vendor</u></div><div class="grid6">${rot(MIX,20).slice(0,6).map(p=>card({...p,vendor:'Ruri & Ruda'})).join('')}</div></div></div>`},
+ 'wishlist'(){const T=['Favorite Styles','Favorite Vendors','Recently Viewed','Style Match History'], w=st.pg.wishTab, list=w===0?ALL.filter(p=>st.fav.has(p.id)):w===2?D.rv:[];
+  return `<div class="fv"><div class="crumb">Home &gt; ${T[w]}</div><div class="ftabs">${T.map((x,i)=>`<a class="${w===i?'on':''}" data-set="wishTab:${i}">${x}</a>`).join('')}</div><div class="cols2"><div class="fside"><h5>RECENT FAVORITES</h5><a class="on">This Week (${w?0:list.length})</a><a>Last Week (0)</a><a>2 weeks ago (0)</a><a>3 weeks ago (0)</a><div class="yr" style="margin-top:20px">2026 (2)<span>+</span></div><div class="yr">2025 (4)<span>+</span></div><h5 style="margin-top:36px">MY LISTS</h5><a style="color:var(--mute)">You currently have no lists.</a><div class="yr" style="border:0;border-top:1px solid #eee;margin-top:8px">+ Create a List</div></div>
+  <div><h2 style="margin:0;font-size:22px;font-weight:500">${w===2?'Recently Viewed':'This Week'} <span style="color:var(--mute);font-weight:400">(${list.length})</span></h2><div class="fbox">Filters<span style="float:right;font-weight:400">⟳ Clear All</span><div><i>All ⌄</i><i style="color:#bbb">Date ⌄</i><i>Category ⌄</i><i>Vendor ⌄</i><i>Price ⌄</i></div></div><span style="font-size:11px">⤳ Add to My List &nbsp;|&nbsp; ♡ Unfavorite</span>
+  ${list.length?`<div class="grid5" style="grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #999;margin-top:12px;padding-top:20px">${list.map(p=>card(p)).join('')}</div>`:`<div class="nofav"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.200"><path d="M12 20s-7-4.600-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.400-7 10-7 10z"/></svg><b>No Favorite Items</b>You can sort &amp; organize your favorited items into customizable lists!</div>`}</div></div></div>`},
+ 'chat'(){const c=st.pg.chat, L=CHATS;
+  return `<div class="chat"><div class="p"><div class="l"><h1>Chat<span class="avatar" style="display:flex;align-items:center;justify-content:center;background:#bbb;color:#fff">jh</span></h1><div class="t"><a>♥ Favorite List</a><a class="on">● Chat List</a></div><input placeholder="Search vendor name starting with" aria-label="Search vendors">
+  ${L.map((x,i)=>`<div class="crow2 ${c===i?'on':''}" data-set="chat:${i}"><span class="av ${i?'b':''}">${x.av}</span><span><b>${x.name}<small>${x.date}</small></b>${x.unread&&c!==i&&!x.read?`<em>${x.unread}</em>`:''}${x.msgs[x.msgs.length-1].t.slice(0,58)}…</span></div>`).join('')}</div>
+  <div class="r">${c<0?'':`<header>${L[c].name}</header><div class="ms">${L[c].msgs.map(m=>`<div class="bub ${m.me?'me':''}">${m.t}<small>${m.d}</small></div>`).join('')}</div><form id="chatF"><input id="chatI" placeholder="Type a message" aria-label="Message" autocomplete="off"><button>Send</button></form>`}</div></div></div>`},
+ 'account'(){return acct('',`<h1>Welcome, jun han</h1><p style="margin:-8px 0 14px">NHN Global<br><span style="font-size:11px;color:var(--sub)">☆☆☆☆☆ 0.0 / 5 &nbsp;<u>0 reviews</u></span></p><div class="tip"><b>Save More with FG Free Shipping &amp; Promos</b>Retailers save about <b style="display:inline;font-size:12px">$500</b> a year. Shop more, spend less!</div>
+  <div class="pbox"><h3>Your Recent Orders (up to 10 orders)<a href="#orders">VIEW ALL ORDERS ▸</a></h3>${otable()}</div><div class="pbox"><h3>Recently Purchased Items<a>VIEW MORE ▸</a></h3>${st.orders.length?`<div style="display:flex;gap:8px">${st.orders.flatMap(o=>o.imgs).slice(0,8).map(i=>`<img src="${i}" alt="" style="width:70px;height:105px;object-fit:cover">`).join('')}</div>`:''}</div>
+  <div class="pbox"><h3>Order Statistics</h3><div style="height:150px;margin-left:50%;border-bottom:1px solid #ccc;position:relative;font-size:9px;color:#3b8fd0"><span style="position:absolute;top:0;left:30%">Monthly Order Amount ($)</span><span style="position:absolute;bottom:-18px;left:0;right:0;color:#777;display:flex;justify-content:space-around"><i>July</i><i>August</i><i>September</i><i>October</i><i>November</i><i>December</i></span></div><p style="height:14px"></p></div>`)},
+ 'orders'(){return acct('Order History',`<h1>Order History</h1><div class="ofilt">${['By Period|Select Period','By Vendor|All Vendors','By Order Status|All Orders','By Payment Status|All Payment Status','By Payment Method|All','PO Number|&nbsp;'].map(x=>`<span>${x.split('|')[0]}<i>${x.split('|')[1]}</i></span>`).join('')}<button>SEARCH</button></div><div class="otabs"><a class="on">Order History</a><a>Purchased Items</a></div><div class="obox"><p style="margin:0 0 16px;font-size:11px">Sort by <span style="border:1px solid #ddd;padding:7px 10px;margin:0 20px 0 6px">Order Date: Recent ⌄</span><span style="background:#f3f3f3;padding:8px 26px;font-weight:500">⇪ Export list</span><span style="float:right">Orders per page <span style="border:1px solid #ddd;padding:7px 10px">20 ⌄</span></span></p>${otable(1)}</div>`)},
+ 'rewards'(){return acct('Point Summary',`<h1>Point Summary</h1><div class="pts"><div><h5>TOTAL POINTS</h5><div class="two"><span><b style="color:var(--teal)">0.00</b><small style="color:var(--teal);font-weight:500">Available</small></span><span><b style="color:#aaa">0.00</b><small style="color:#aaa">Pending ⓘ</small></span></div></div><div><h5>CURRENT MONTH :</h5><div class="two"><span><b>0.00</b><small>Earned this Month</small></span><span><b style="color:var(--sale)">0.00</b><small style="color:var(--sale)">Expires this Month ⓘ</small></span></div></div><div><h5 style="text-align:center;margin-bottom:8px">REWARDS SUMMARY</h5><small>from <b style="display:inline;font-size:11px">0</b> vendors</small><p style="display:flex;justify-content:space-between;margin:8px 0;border-bottom:1px solid #eee;padding-bottom:8px"><b style="font-size:13px">Total</b><b style="font-size:20px;margin:0">0.00</b></p><p style="display:flex;justify-content:space-between;margin:0;color:#aaa">Redeemed<b style="font-size:20px;margin:0">0.00</b></p></div></div>
+  <table><tr><th style="border-top:0">Vendor</th><th style="border-top:0">Available Points</th><th style="border-top:0">Pending Points</th><th style="border-top:0">Expires this Month</th><th style="border-top:0"></th></tr></table><div class="tip" style="background:#fff;border:1px solid #eee;border-left:3px solid var(--teal);margin-top:60px"><b>REWARDS</b><u>Terms of Use</u> for the Membership Rewards program apply. Participating Vendors and available rewards are subject to change without notice.</div>`)},
+ 'acct-more'(){return acct(st.pg.acct,`<h1>${st.pg.acct}</h1><div class="pbox" style="color:var(--sub)">This page has not been captured from the live site yet.</div>`)},
+ 'referral'(){return `<div class="ref"><div class="in"><h1 class="serif"><span>FASHIONGO</span>Buyer Referral Affiliate Program</h1><p>Join our affiliate program and start earning for every first-time order through your referrals.</p><p>The more you refer, the more you earn.</p><button>Apply Now</button><div class="cardB"><h2 class="serif">Refer and Earn with the #1 B2B Online Wholesale Marketplace</h2><p style="max-width:none;font-size:13px;color:var(--sub)">FASHIONGO is the leading online wholesale marketplace, connecting retailers to trusted brands.</p></div></div></div>`},
+ 'style-match'(){return `<div class="inner"><div class="crumb" style="padding-top:18px"><a href="#home">Home</a><i>›</i>Style Match+</div><div class="smT"><div><img src="${st.pg.upload||'img/rv2.jpg'}" alt="Uploaded photo"><p style="font-size:12px;color:var(--sub)">Your photo</p></div><div><h2>Similar styles <span style="font-size:13px;color:var(--mute);font-weight:400">${MIX.length} items</span></h2><div class="grid5" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 16px">${rot(MIX,9).slice(0,12).map(p=>card(p,1,9)).join('')}</div></div></div></div>`}
+};
+function curHead(t,sub,secs){const d=Math.floor(secs/86400),h=Math.floor(secs%86400/3600),m=Math.floor(secs%3600/60),p=n=>String(n).padStart(2,'0');
+  return `<div class="curH"><h1 class="serif">${t}</h1><p>${sub}</p><div class="cdn"><em>Promotion Ends In</em><div><span>${d}<small>DAYS</small></span>:<span>${p(h)}<small>HRS</small></span>:<span>${p(m)}<small>MINS</small></span>:<span id="cdS">31<small>SECS</small></span></div></div></div>`}
+function curSec(t,big,bar,list){return `<section class="sec"><h2 class="serif"><span>${t}</span><a data-cat="${t}">View All</a></h2><div class="cur2"><a class="big" data-cat="${t}"><img src="img/${big[0]}.jpg" alt=""><img src="img/${big[1]}.jpg" alt="">${bar?`<b style="background:${bar}">${t}</b>`:''}</a><div class="g3">${list.slice(0,3).map(p=>card(p)).join('')}</div></div><div class="grid6" style="padding-bottom:70px">${list.slice(3,9).map(p=>card(p)).join('')}</div></section>`}
+const SIDE=[['My Account',['Account Info','My Cards','My Shipping','Notifications']],['My Rewards',['Point Summary','Rewards History']],['My Orders',['Order History','Returns','Purchased Items','Store Credit','Consolidation Order History']],['The Premier Program',['Benefits','Events','The Premier Tracker']],['Rating',['My Rating','My Reviews']],['Statistics',['Order Statistics']]], SGO={'Order History':'orders','Point Summary':'rewards'};
+function acct(cur,body){return `<div class="acc"><div class="crumb">Home &gt; My Account</div><div class="cols2"><div class="side"><a class="home" href="#account">⌂ &nbsp;My Account Home</a>${SIDE.map(g=>`<h4 class="${g[1].includes(cur)?'on':''}">${g[0]}</h4>${g[1].map(x=>`<a class="l ${x===cur?'on':''}" ${SGO[x]?`href="#${SGO[x]}"`:`data-acct="${x}"`}>${x}</a>`).join('')}`).join('')}</div><div>${body}</div></div></div>`}
+function otable(g){return `<table class="${g?'g':''}"><tr>${['Order Date','Company','Order Details','Chat','Amount','Payment','Order Status','Tracking Status','Image'].map(h=>`<th>${h}</th>`).join('')}</tr>${st.orders.map(o=>`<tr><td>12/15/2026</td><td>${o.v}</td><td><u>${o.no}</u></td><td>💬</td><td>${money(o.t)}</td><td>Credit Card</td><td>New Order</td><td>—</td><td><img src="${o.imgs[0]}" alt="" style="width:26px;height:38px;object-fit:cover"></td></tr>`).join('')}</table>`}
+const CHATS=[{av:'FG',name:'FASHIONGO Wholesale Team',date:'DEC-14-26',unread:49,msgs:[{t:'Year-End Clearance starts today. 20%+ off through December 20.',d:'DEC-14-26'},{t:'Blu Pepper: 10% Off, No Minimum. Flirty details, free spirit! 10% off all orders until 12/16.',d:'DEC-14-26'}]},
+ {av:'▤',name:'Coupons and Promotions',date:'MAY-23-25',msgs:[{t:'New promotion from YMI Jeanswear: 10% Off $500.00+ orders.',d:'MAY-23-25'}]}];
+const ROUTE={'New In':'new-in','Bestsellers':'bestsellers','Clearance Sale':'clearance','Blu Pepper':'blu-pepper','Vendors':'vendors','THE EDIT':'the-edit',"Women's Apparel":'category'};
+function renderPage(h){$('#page').innerHTML=PAGES[h]()}
+
+/* ---------- routing + delegated clicks ---------- */
+function goCat(c,par){closeAll(); if(!par&&ROUTE[c]){if(ROUTE[c]==='category')st.pg.land=c; if(location.hash==='#'+ROUTE[c])show();else location.hash=ROUTE[c];return}
+  st.cat=c;st.parent=par||'';st.filters.clear();st.sort='f';$('#sort').value='f';closeAll();if(location.hash==='#catalog')show();else location.hash='catalog'}
+function show(){
+  let h=(location.hash||'#home').slice(1), v=['home','catalog','item','bag','checkout','thanks'].includes(h)?h:PAGES[h]?'page':'home'; if(v==='checkout'&&!picked().length)v='bag'; if(v==='thanks'&&!st.placed)v='home'; document.body.classList.toggle('co',v==='checkout'); closePlace();
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+  if(v==='catalog')renderCatalog(); if(v==='item')renderItem(); if(v==='bag')renderBag(); if(v==='checkout')renderCheckout(); if(v==='thanks')renderThanks(); if(v==='page')renderPage(h); closeAll(); window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{
+  const t=e.target, f=t.closest('[data-fav]'), cur=(location.hash||'#home').slice(1);
+  if(t.closest('#camBtn')&&t.id!=='camFile'){$('#camFile').click();return}
+  const ds=t.closest('[data-set]'); if(ds){const[k,v]=ds.dataset.set.split(':');st.pg[k]=+v;if(k==='chat')CHATS[+v].read=1;return renderPage(cur)}
+  const da=t.closest('[data-acct]'); if(da){st.pg.acct=da.dataset.acct;if(cur==='acct-more')renderPage(cur);else location.hash='acct-more';return}
+  if(f){e.stopPropagation();const id=f.dataset.fav;st.fav.has(id)?st.fav.delete(id):st.fav.add(id);document.querySelectorAll(`[data-fav="${id}"]`).forEach(b=>b.classList.toggle('on',st.fav.has(id)));if(cur==='wishlist')renderPage(cur);return}
+  if(t.closest('#addb'))return addToBag();
+  const q=t.closest('[data-q]'); if(q){const[i,d]=q.dataset.q.split(',').map(Number);packs[i]=Math.max(0,packs[i]+d);return renderItem()}
+  if(t.closest('#selAll')){const ok=groups().filter(g=>g.ok);if(picked().length)st.sel.clear();else ok.forEach(g=>st.sel.add(g.v));return renderBag()}
+  const sl=t.closest('[data-sel]'); if(sl){const v=sl.dataset.sel;st.sel.has(v)?st.sel.delete(v):st.sel.add(v);return renderBag()}
+  const one=t.closest('[data-one]'); if(one){st.sel=new Set([one.dataset.one]);location.hash='checkout';return}
+  if(t.closest('#cko')){if(picked().length)location.hash='checkout';return}
+  if(t.closest('#po'))return openPlace(); if(t.closest('#goBtn'))return place(); if(t.closest('[data-back]'))return closePlace();
+  if(t.closest('#ks')){location.hash='home';return}
+  const fl=t.closest('#fbar [data-f]'); if(fl){const k=fl.dataset.f;st.filters.has(k)?st.filters.delete(k):st.filters.add(k);return renderCatalog()}
+  const vt=t.closest('#vtabs a'); if(vt){document.querySelectorAll('#vtabs a').forEach(a=>a.classList.toggle('on',a===vt));return}
+  const sub=t.closest('[data-sub]'); if(sub)return goCat(sub.dataset.sub,"Women's Apparel");
+  const it=t.closest('[data-item]'); if(it&&!t.closest('.vd')){st.item=it.dataset.item;packs=[0,0,0];closeAll();if(location.hash==='#item')show();else location.hash='item';return}
+  const vd=t.closest('.vd'); if(vd)return goCat(vd.textContent);
+  const c=t.closest('[data-cat],[data-vendor]'); if(c)return goCat(c.dataset.cat||c.dataset.vendor);
+  if(!t.closest('.search')&&!t.closest('#acct'))closeAll();
+});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='chatF'){const v=$('#chatI').value.trim();if(v){CHATS[st.pg.chat].msgs.push({t:v.replace(/</g,'&lt;'),d:'Just now',me:1});renderPage('chat');$('#chatI').focus()}}});
+document.addEventListener('change',e=>{if(e.target.id==='camFile'&&e.target.files[0]){try{st.pg.upload=URL.createObjectURL(e.target.files[0])}catch(x){}e.target.value='';if(location.hash==='#style-match')show();else location.hash='style-match';return}if(e.target.id==='sort'){st.sort=e.target.value;renderCatalog()}const qi=e.target.dataset&&e.target.dataset.qi;if(qi!=null){packs[qi]=Math.max(0,parseInt(e.target.value)||0);renderItem()}});
+window.addEventListener('hashchange',show);
+setInterval(()=>{const e=$('#cdS');if(e){let n=(parseInt(e.textContent)+59)%60;e.firstChild.textContent=String(n).padStart(2,'0')}},1000);
+renderHome();renderBag();show();
+</script>
+<!-- AIBA layer: AIBA elements only. Load one script tag per feature file (aiba/*.js) below; do not edit the base script above. -->
+<script src="aiba/aiba.js"></script>
+<script src="aiba/mobile-base.js"></script>
+<script src="aiba/mark.js"></script>
+<script src="aiba/agent-home.js"></script>
+<script src="aiba/agent-trend.js"></script>
+<script src="aiba/agent-season.js"></script>
+<script src="aiba/agent-budget.js"></script>
+<script src="aiba/agent-recent.js"></script>
+<script src="aiba/home-trending.js"></script>
+<script src="aiba/search-entry.js"></script>
+<script src="aiba/search-results.js"></script>
+<script src="aiba/agent-c.js"></script>
+<script src="aiba/agent-d.js"></script>
+<script src="aiba/gnb-entry.js"></script>
+<script src="aiba/mobile-aiba.js"></script>
+<style>.aiba-vswitch,.aiba-srdemo,.m-dockbtn{display:none!important}</style><script>/* 목업 안에서 도는 작은 도우미. build.py가 목업 사본에만 넣습니다(원본은 그대로).
+   바깥의 플레이어(flow.js)가 보내는 말을 듣고, 자리를 재고, 누르고, 적습니다. */
+(() => {
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden'; };
+  const all = (root = document, out = []) => { // 열린 shadow DOM까지
+    for (const e of root.querySelectorAll('*')) { out.push(e); if (e.shadowRoot) all(e.shadowRoot, out); }
+    return out;
+  };
+  // 고르는 법: "css", "css|글자"(글자가 든 요소), "|글자"(그 글자만 가진 가장 안쪽 요소). 끝에 "@2"를 붙이면 두 번째
+  const find = sel => {
+    let n = 1, m = sel.match(/^(.*)@(\d+)$/s);
+    if (m) { sel = m[1]; n = +m[2]; }
+    const cut = sel.indexOf('|'), css = (cut < 0 ? sel : sel.slice(0, cut)).trim(), text = cut < 0 ? '' : sel.slice(cut + 1).trim();
+    const flat = e => (e.innerText ?? e.textContent ?? '').replace(/\s+/g, ' ').trim() || e.getAttribute?.('aria-label') || '';
+    let list = css ? [...document.querySelectorAll(css)] : [];
+    if (css && !list.length) list = all().filter(e => e.matches(css));
+    if (!css) list = all().filter(e => !/^(SCRIPT|STYLE|HTML|BODY|HEAD)$/.test(e.tagName));
+    list = list.filter(vis);
+    if (text) {
+      const exact = list.filter(e => flat(e) === text);
+      list = exact.length ? exact : list.filter(e => flat(e).includes(text));
+      if (!css) list = list.filter(e => !list.some(x => x !== e && e.contains(x)));
+    }
+    return list[n - 1] || null;
+  };
+  const box = e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+  // 그 자리의 글자 크기(가운데 값). 글자가 없는 체크박스나 아이콘이면 글자가 있는 바깥 요소까지 올라간다. 휴대폰에서 얼마나 당길지 정할 때 쓴다
+  const letters = e => {
+    for (let up = 0; e && up < 6; up++, e = e.parentElement || e.getRootNode().host) {
+      const sizes = [];
+      for (const x of [e, ...all(e), ...(e.shadowRoot ? all(e.shadowRoot) : [])]) {
+        const n = [...x.childNodes].reduce((n, c) => n + (c.nodeType === 3 ? c.data.trim().length : 0), 0) || (x.matches('input,textarea') ? (x.value || x.placeholder || '').length : 0);
+        if (n && (vis(x) || x.assignedSlot)) for (let i = Math.min(n, 60); i--;) sizes.push(parseFloat(getComputedStyle(x).fontSize));
+      }
+      if (sizes.length > 1) return sizes.sort((a, b) => a - b)[sizes.length >> 1];
+    }
+    return null;
+  };
+  const union = rs => { const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y)); return { x, y, w: Math.max(...rs.map(r => r.x + r.w)) - x, h: Math.max(...rs.map(r => r.y + r.h)) - y }; };
+  const list = v => v == null ? [] : Array.isArray(v) ? v : [v];
+  const frames = n => new Promise(r => { const t = setTimeout(r, 40 * n); let k = n; const f = () => --k > 0 ? requestAnimationFrame(f) : (clearTimeout(t), r()); requestAnimationFrame(f); });
+  const deep = (x, y) => { let e = document.elementFromPoint(x, y); while (e?.shadowRoot) { const i = e.shadowRoot.elementFromPoint(x, y); if (!i || i === e) break; e = i; } return e; };
+  const fire = (e, type, o, K = MouseEvent) => e.dispatchEvent(new K(type, { bubbles: true, cancelable: true, composed: true, view: window, ...o }));
+  const press = e => {
+    const r = e.getBoundingClientRect(), o = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0 };
+    let t = deep(o.clientX, o.clientY);
+    if (!t || !(e.contains(t) || t.contains(e) || e.shadowRoot?.contains(t))) t = e;
+    if (t.contains(e) && t !== e) t = e;
+    fire(t, 'pointerover', o, PointerEvent); fire(t, 'mouseover', o);
+    fire(t, 'pointerdown', o, PointerEvent); fire(t, 'mousedown', { ...o, buttons: 1 });
+    (e.matches('input,textarea,select,button,a') ? e : t).focus?.({ preventScroll: true });
+    fire(t, 'pointerup', o, PointerEvent); fire(t, 'mouseup', o);
+    t.click ? t.click() : fire(t, 'click', o);
+  };
+  const inner = e => e.matches('input,textarea,select,[contenteditable]') ? e : e.querySelector('input,textarea,select') || (e.shadowRoot && all(e.shadowRoot).find(x => x.matches('input,textarea,select'))) || e;
+  const put = (e, v) => {
+    const i = inner(e);
+    if (i.isContentEditable) i.textContent = v;
+    else { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(i), 'value'); d?.set ? d.set.call(i, v) : (i.value = v); }
+    if (i !== e && 'value' in e) e.value = v;
+    for (const x of new Set([i, e])) fire(x, 'input', {}, Event);
+    return i;
+  };
+  let fileIn = null; // 마지막으로 열려던 파일 칸
+  addEventListener('click', e => { const t = e.composedPath()[0]; if (t?.matches?.('input[type=file]')) { e.preventDefault(); fileIn = t; } }, true);
+  const need = sel => { const e = find(sel); if (!e) throw new Error('Not found: ' + sel); return e; };
+  const rush = window.__flowRush, later = ms => new Promise(r => setTimeout(r, ms));
+  // 화면이 잠잠해질 때까지: 바뀌는 것도, 끝이 있는 움직임도 없이 still(ms)이 지나면 돌아온다. 길어도 max(ms)
+  let touched = performance.now();
+  new MutationObserver(() => { touched = performance.now(); }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  let preparing = true; // 첫 화면을 보이기 전. 가려져 있어 보이지 않는 등장 움직임은 바로 끝낸다
+  const moving = () => { const on = document.getAnimations().filter(a => a.playState === 'running' && isFinite(a.effect?.getComputedTiming().endTime ?? 0)); if (preparing) on.forEach(a => { try { a.finish(); } catch (e) {} }); return on.length > 0; };
+  const calm = async (still = 100, max = 1500) => { const end = performance.now() + max; for (;;) { if (moving() || (rush?.on && rush.left > 0)) touched = performance.now(); if (performance.now() - touched >= still || performance.now() > end) return; await later(25); } };
+  // 필요한 것이 나타날 때까지: 고르는 법(글자)이나 참을 돌려주는 함수
+  const until = async (what, max = 6000) => { const end = performance.now() + max; for (;;) { let ok; try { ok = typeof what === 'function' ? what() : find(what); } catch (e) { ok = null; } if (ok) return calm(); if (performance.now() > end) throw new Error('Waited too long: ' + what); await later(25); } };
+  const run = code => (0, eval)('(async()=>{' + code + '\n})()');
+  const doors = {
+    async js(q) { const v = await run(q.code); await frames(2); return v === undefined ? null : JSON.parse(JSON.stringify(v)); },
+    // 누를 자리(at)와 보여 줄 자리(view)를 잰다. 화면 밖이면 목업을 먼저 스크롤한다
+    async measure(q) {
+      for (const x of [q.at, ...list(q.view)]) if (x && !find(x)) await until(x); // 아직 만들어지는 중이면 나타날 때까지
+      const at = q.at ? need(q.at) : null, views = list(q.view).map(need);
+      const near = q.near ? find(q.near) : null; // 휴대폰에서만 쓰는 자리. 없어도 멈추지 않는다
+      const lead = at || near || views[0];
+      if (lead) {
+        const r = lead.getBoundingClientRect();
+        const over = [[.5, .5], [.5, .9]].some(([a, b]) => { const x = r.left + r.width * a, y = r.top + r.height * b, t = deep(x, y); return r.height < innerHeight * .6 && (!t || !(lead.contains(t) || t.contains(lead) || lead.shadowRoot?.contains(t) || t.getRootNode().host === lead)); }); // 고정된 띠에 가려짐
+        if (q.scroll !== false && (over || r.top < 8 || r.left < 0 || r.right > innerWidth || (r.bottom > innerHeight - 8 && !(r.top < innerHeight * .35)))) {
+          lead.scrollIntoView({ block: r.height > innerHeight * .8 ? 'start' : 'center', inline: 'nearest', behavior: 'instant' });
+          await frames(3);
+        }
+      }
+      if (lead) for (let i = 0, was = ''; i < 12; i++) { // 나타나는 중이면 멈출 때까지 기다린다
+        const now = JSON.stringify(box(lead)); if (now === was) break;
+        was = now; await new Promise(r => setTimeout(r, 60));
+      }
+      return { at: at && box(at), view: views.length ? union(views.map(box)) : null, near: near && box(near), font: q.font && lead ? letters(lead) : null, w: innerWidth, h: innerHeight };
+    },
+    async click(q) { if (!find(q.at)) await until(q.at); window.__flowPress = true; try { press(need(q.at)); } finally { window.__flowPress = false; } await frames(1); },
+    async hover(q) { const e = need(q.at), r = e.getBoundingClientRect(), o = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; for (const t of ['pointerover', 'mouseover', 'mouseenter', 'mousemove']) fire(e, t, o); },
+    async type(q) {
+      const e = need(q.at), text = String(q.text); press(e);
+      if (!q.fast) for (let i = 1; i < text.length; i++) { put(e, text.slice(0, i)); await new Promise(r => setTimeout(r, 38)); }
+      const i = put(e, text); fire(i, 'change', {}, Event); if (i !== e) fire(e, 'change', {}, Event);
+      if (q.enter) for (const t of ['keydown', 'keypress', 'keyup']) fire(i, t, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13 }, KeyboardEvent);
+    },
+    async pick(q) { // 고르는 상자(select)
+      const e = need(q.at), i = inner(e), o = [...i.options].find(o => o.textContent.trim().startsWith(q.text) || o.value === q.text);
+      if (!o) throw new Error('No such option: ' + q.text);
+      i.value = o.value; if (i !== e) e.value = o.value;
+      for (const x of new Set([i, e])) { fire(x, 'input', {}, Event); fire(x, 'change', {}, Event); }
+    },
+    async upload(q) { // 파일 고르기 창 대신, 준비한 그림(data:)을 올린 것처럼 넣는다
+      const i = (q.at && inner(need(q.at))) || fileIn || document.querySelector('input[type=file]'); if (!i) throw new Error('No file field');
+      const [head, b64] = q.text.split(','), type = head.match(/:(.*?);/)[1], b = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      const d = new DataTransfer(); d.items.add(new File([b], q.name || 'photo.jpg', { type })); i.files = d.files;
+      fire(i, 'input', {}, Event); fire(i, 'change', {}, Event);
+    },
+    async calm(q) { await calm(q.still, q.max); },
+    async calmed() { preparing = false; if (rush) rush.on = false; }, // 준비 끝: 타이머를 원래 빠르기로
+    async ping() { return { w: innerWidth, h: innerHeight }; }
+  };
+  addEventListener('message', async e => {
+    const q = e.data;
+    if (!q || q.flow !== 1 || !doors[q.do]) return;
+    let out; try { out = { ok: true, value: await doors[q.do](q) }; } catch (err) { out = { ok: false, error: String(err.message || err) }; }
+    e.source.postMessage({ flow: 1, re: q.id, ...out }, '*');
+  });
+  // 목업이 흐름 밖으로 나가지 않게 한다
+  window.open = () => null; window.alert = () => {}; window.confirm = () => true; window.print = () => {};
+  addEventListener('click', e => { const a = e.composedPath().find(x => x.tagName === 'A'); if (a && /^(https?:|mailto:|tel:)/.test(a.getAttribute('href') || '')) e.preventDefault(); }, true);
+  window.__flow = { find, all, doors, calm, until };
+  const hello = () => parent !== window && parent.postMessage({ flow: 1, ready: true }, '*');
+  // 목업의 그림을 다 받지 못해도(사내 서버의 그림 등) 화면이 만들어졌으면 시작한다
+  if (document.readyState === 'complete') hello();
+  else {
+    addEventListener('load', hello);
+    const soon = () => setTimeout(hello, 1000);
+    document.readyState === 'loading' ? addEventListener('DOMContentLoaded', soon) : soon();
+  }
+})();
+</script></body>
+</html>

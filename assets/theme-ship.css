@@ -1,0 +1,68 @@
+/* 배송 지도 테마(index.md의 theme: ship). style.css 다음에 불러온다. 색은 build.py의 TONES와 case-light.css에서 온다 */
+
+.hero { padding-top: clamp(40px, 6vw, 88px); padding-bottom: 0; row-gap: 0; }
+.hero h1 { font-weight: 600; }
+.facts div { border-top-width: .5px; }
+.todo { background: #e8dcb4; }
+
+/* 상단 지도 */
+.route-map { grid-column: 1 / -1; position: relative; height: 660px; margin: clamp(28px, 4vw, 56px) calc(-1 * var(--pad)) 0; overflow: hidden; }
+.route-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stop-card { position: absolute; top: 20px; width: min(300px, 27vw); margin-left: calc(min(300px, 27vw) / -2); padding: 0 !important; min-height: 0 !important; display: block !important; }
+.stop-card:nth-of-type(1) { left: 18%; } .stop-card:nth-of-type(2) { left: 50%; } .stop-card:nth-of-type(3) { left: 82%; }
+.stop-card .u-card { max-width: none; box-shadow: none; background: #dcdedb; transition: background 1.4s, transform 1.4s cubic-bezier(.3, .1, .2, 1); }
+.stop-card.now .u-card { background: #fff; transform: translateY(-5px); }
+.stop-card .steps li, .stop-card .steps li::before, .stop-card .steps li::after { transition: background .8s, color .8s; }
+.map-toggle { position: absolute; right: var(--pad); bottom: 24px; font: 400 14px/1.6 var(--sans); color: #e2e2e2; background: #1b1c21; border: .5px solid rgb(255 255 255 / .4); border-radius: 4px; padding: 4px 12px; cursor: pointer; }
+.map-toggle:hover { border-color: #fff; color: #fff; }
+.map-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.stop-card .steps li:not(.on)::before, .stop-card .steps li:not(.on)::after { background: #b4b9b5; }
+.stop-card .steps li:not(.on) { color: #5c635f; }
+
+/* 진행 과정: 날짜와 내용 사이를 길이 지난다 */
+.timeline li { border-top: 0; grid-template-columns: 172px minmax(0, 1fr); column-gap: 56px; position: relative; padding: 0 0 34px; }
+.timeline li::after { content: ""; position: absolute; left: 196px; top: 20px; bottom: -10px; border-left: 1.5px dashed var(--e); }
+.timeline li:last-child::after { display: none; }
+.timeline li::before { content: ""; position: absolute; z-index: 1; left: 192px; top: 9px; width: 9px; height: 9px; border: 1.5px solid var(--d); border-radius: 50%; background: var(--paper); }
+.timeline li:last-child::before { background: var(--d); }
+.timeline .when { padding-top: 0; }
+
+/* 의사결정: 결정 하나가 정류장 하나 */
+.c-decisions .body { position: relative; max-width: 1180px; padding-left: 100px; }
+.c-decisions .body > svg { position: absolute; left: 0; top: 0; width: 90px; height: 100%; margin: 0; overflow: visible; clip-path: inset(0 -20px); }
+.decision { border-top: 0; padding-top: 0; }
+.decision header { grid-template-columns: minmax(0, 1fr) auto; }
+.decision .num { position: absolute; left: 44px; width: 34px; height: 34px; margin-top: 4px; border-radius: 50%; background: #fff; border: 1px solid var(--e); color: #fff; display: grid; place-items: center; font-size: 13px; line-height: 1; transition: background .8s, color .8s, border-color .8s; }
+.decision.passed .num { background: var(--go); border-color: var(--go); color: #22302a; }
+.decision .tags { grid-column: 1; }
+.decision .meta span { border-width: .5px; }
+.decision .shot img { border-radius: 10px; }
+/* 접은 안은 점선, 고른 안까지만 길이 이어진다 */
+.trail li:not(:last-child)::after { width: 0; background: none; border-left: 1.5px dashed rgb(255 255 255 / .38); }
+.trail li.on::before { background: var(--go); border-color: var(--go); box-shadow: 0 0 0 4px rgb(156 199 181 / .2); }
+/* 선택은 운송장처럼: 절취선과 바코드 */
+.part.choice { border-radius: 10px; background: #f3f3f0; padding: 26px 28px; margin: 14px -28px; position: relative; grid-template-columns: 116px minmax(0, 1fr); gap: 6px 0; }
+.part.choice > div { border-left: 1.5px dashed var(--e); padding-left: 28px; }
+.part.choice h4::after { content: ""; display: block; width: 74px; height: 26px; margin-top: 10px; background: linear-gradient(90deg, #333 3%, transparent 0 7%, #333 0 9%, transparent 0 14%, #333 0 20%, transparent 0 23%, #333 0 25%, transparent 0 31%, #333 0 34%, transparent 0 37%, #333 0 44%, transparent 0 48%, #333 0 50%, transparent 0 55%, #333 0 58%, transparent 0 63%, #333 0 70%, transparent 0 73%, #333 0 75%, transparent 0 80%, #333 0 86%, transparent 0 90%, #333 0 92%, transparent 0 96%, #333 0); }
+
+
+
+@media (max-width: 960px) {
+  .hero { row-gap: 32px; }
+  .route-map { height: 500px; margin-top: 0; }
+  .stop-card { left: 50% !important; width: min(330px, calc(100% - 2 * var(--pad))); margin: 0; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity .8s, visibility .8s; }
+  .stop-card.now { opacity: 1; visibility: visible; } .stop-card.now .u-card { transform: none; }
+  .map-toggle { bottom: 16px; font-size: 13px; }
+}
+@media (max-width: 640px) {
+  .timeline li { grid-template-columns: minmax(0, 1fr); padding-left: 28px; }
+  .timeline li::before { left: 0; } .timeline li::after { left: 5px; }
+  .c-decisions .body { padding-left: 46px; }
+  .c-decisions .body > svg { left: -14px; }
+  .decision .num { position: static; margin: 0 0 6px; }
+  .decision header { grid-template-columns: minmax(0, 1fr); } .decision .meta { grid-column: 1; }
+  .part.choice { grid-template-columns: minmax(0, 1fr); padding: 20px; margin: 14px 0; }
+  .part.choice > div { border-left: 0; border-top: 1.5px dashed var(--e); padding: 14px 0 0; margin-top: 8px; }
+  .part.choice h4::after { position: absolute; right: 20px; top: 18px; margin: 0; }
+}
