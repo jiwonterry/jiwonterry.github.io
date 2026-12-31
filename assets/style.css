@@ -533,3 +533,38 @@ html.map-on { background: #1b1c21; }
   .table td.none, .table td:first-child .tl { display: none; }
   .table .tl { display: block; font-size: 14px; color: var(--soft); }
 }
+
+/* 흐름도. 본 흐름은 왼쪽 줄을 따라 내려가고, 갈림길의 둘째 갈래는 옆으로 빠진다 */
+.chart { --edge: color-mix(in srgb, currentColor 32%, transparent); margin-top: 36px !important; max-width: 860px !important; }
+.chart figcaption { font-size: 18px; font-weight: 600; }
+.chart ol, .chart ul { list-style: none; margin: 0; padding: 0; max-width: none; }
+.chart ol { margin-top: 18px; }
+.chart li { padding: 0; margin: 0; max-width: none; }
+.chart ol > li { display: grid; grid-template-columns: 116px minmax(0, 1fr); }
+.chart ol > li + li { margin-top: 30px; }
+.chart .who { padding-top: 13px; font-size: 14px; color: var(--soft); }
+.chart .node, .chart .ways > li { position: relative; border: 1px solid var(--edge); border-radius: 8px; padding: 11px 16px 12px; background: rgb(255 255 255 / .72); }
+.chart .fork .node { border-style: dashed; border-width: 1.5px; background: none; }
+.chart strong { display: block; font-size: 16px; font-weight: 600; line-height: 1.5; }
+.chart p { margin: 2px 0 0; font-size: 15px; line-height: 1.6; color: var(--soft); max-width: none; }
+.chart .ways { grid-column: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; margin-top: 30px; }
+.chart .ways em { display: block; font-style: normal; font-size: 14px; font-weight: 600; color: var(--soft); }
+.chart ol > li + li > .node::before, .chart .ways > li::before { content: ""; position: absolute; left: 24px; bottom: calc(100% + 1px); height: 29px; border-left: 1.5px solid var(--edge); }
+.chart ol > li + li > .node::after, .chart .ways > li::after { content: ""; position: absolute; left: 21px; bottom: calc(100% + 3px); width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; opacity: .6; transform: rotate(45deg); }
+@media (max-width: 640px) {
+  .chart ol > li { grid-template-columns: minmax(0, 1fr); }
+  .chart .who { padding: 0 0 4px 38px; }
+  .chart .ways { grid-column: 1; gap: 0 10px; }
+  .chart .node, .chart .ways > li { padding: 10px 12px 11px; }
+  .chart ol > li + li { margin-top: 14px; }
+  .chart ol > li + li > .node::before { height: 42px; }
+}
+/* 묶음 안에 글, 목록, 이미지, 표를 바로 둘 때의 간격. 이어진 묶음은 선을 하나만 둔다 */
+.dset + .dset { margin-top: 0 !important; border-top: 0; }
+.dset > h3 { margin-top: 56px; font-size: 21px; }
+.dset > p { margin-top: 12px; max-width: 38em; }
+.dset > ul { margin: 12px 0 0; padding-left: 1.2em; list-style: disc; max-width: 38em; }
+.dset > ul li + li { margin-top: 4px; }
+.dset > .shot { margin-top: 28px; max-width: 760px; }
+.dset > .shot + p { margin-top: 24px; }
+.dset > .table { margin-top: 20px; }
