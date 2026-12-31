@@ -520,3 +520,16 @@ html.map-on { background: #1b1c21; }
   .top .menu-list .to-dec { display: block; margin-top: -14px; }
 }
 @media (prefers-reduced-motion: reduce) { .swap, .swap > span, .project .top nav > a { transition: none !important; } }
+
+/* 표: 휴대폰에서는 한 줄을 묶음 하나로 쌓아 마지막 칸까지 보이게 한다 */
+.tl { display: none; }
+@media (max-width: 640px) {
+  .table table, .table tbody, .table tr, .table td { display: block; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table tr { padding: 14px 0; border-top: 1px solid var(--line); }
+  .table td { padding: 0; border: 0; }
+  .table td + td { margin-top: 6px; }
+  .table td:first-child { font-weight: 600; }
+  .table td.none, .table td:first-child .tl { display: none; }
+  .table .tl { display: block; font-size: 14px; color: var(--soft); }
+}

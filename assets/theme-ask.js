@@ -106,9 +106,9 @@
   const reveal = () => { hold(true); still(); wake(); if (moving() && thread.animate) thread.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 }); };
   const answer = (text, u) => { // u를 주면 비슷한 결정에서 고른 것
     const r = window.UXASK ? UXASK(text) : { hits: [] }, hits = r.hits.filter(h => ALL[h.u]), top = u && ALL[u] ? { u } : hits[0];
-    const base = top ? ALL[top.u] : { title: 'We have no decision about that.', lead: 'Try fewer words, such as undo, coupon, or shipping fee.', project: '', color: '#b9b5ae', around: DATA.idle, pic: false, options: [], choice: '', why: '' };
+    const base = top ? ALL[top.u] : { title: 'There is no decision about that.', lead: 'Try fewer words, such as undo, coupon, or shipping fee.', project: '', color: '#b9b5ae', around: DATA.idle, pic: false, options: [], choice: '', why: '' };
     const n = hits.length, dropped = base.options.filter(o => !o.final).length;
-    return { ...base, ask: text, note: top && !u && (r.partial || (top.met < top.of && (top.like < .5 || r.nowhere > 0))) ? 'This may not be what you asked. It is the closest decision we have.' : '', href: top ? top.u : '#all', link: top ? 'See the full decision in ' + base.project : 'Browse all decisions',
+    return { ...base, ask: text, note: top && !u && (r.partial || (top.met < top.of && (top.like < .5 || r.nowhere > 0))) ? 'This may not be what you asked. It is the closest decision here.' : '', href: top ? top.u : '#all', link: top ? 'See the full decision in ' + base.project : 'Browse all decisions',
       more: top ? hits.filter(h => h.u !== top.u).slice(0, 2) : [], steps: [[`Search ${Object.keys(ALL).length} decisions`, n ? n + ' found' : 'None'], ...(top ? [['Open the project doc', base.project]] : []), ...(dropped ? [['Compare dropped options', String(dropped)]] : [])] };
   };
   const put = (text, u, quick) => {
