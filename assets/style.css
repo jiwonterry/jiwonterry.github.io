@@ -194,6 +194,10 @@ th { font-weight: 500; color: var(--soft); border-top: 0; font-size: 15px; white
 /* 의사결정: 프로젝트 색 위에서 읽는 구간 */
 .c-decisions { background: var(--ground); color: #fff; margin-top: clamp(64px, 8vw, 120px); padding-top: clamp(56px, 7vw, 104px); padding-bottom: clamp(64px, 8vw, 120px); }
 .decision { padding-top: 40px; margin-top: clamp(72px, 8vw, 112px) !important; border-top: 1px solid rgb(255 255 255 / .4); }
+/* 이어지는 결정 묶음. 위아래 선으로 어디까지인지 보인다 */
+.dset { margin-top: clamp(72px, 8vw, 112px) !important; padding: 28px 0 clamp(40px, 5vw, 64px); border: solid color-mix(in srgb, currentColor 35%, transparent); border-width: 1px 0; max-width: none !important; }
+.dset-top h3 { font-size: clamp(19px, 1.8vw, 23px); letter-spacing: -.02em; } .dset-top p { margin-top: 8px; max-width: 38em; font-size: 17px; line-height: 1.65; }
+.dset > .dset-top + .decision { margin-top: clamp(40px, 4vw, 56px) !important; }
 .decision header { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px 0; align-items: baseline; }
 .decision .num { font-size: 15px; }
 .decision header h3 { font-size: clamp(25px, 2.7vw, 36px); letter-spacing: -.035em; }
